@@ -9,7 +9,8 @@ export const BLACK_FRIDAY = {
   product: "bf2026_free_synastry",         // recorded in purchases; kept apart from "synastry" so founding-price counts aren't affected
 };
 
-export const blackFridayLive = (now = new Date()) => now >= BLACK_FRIDAY.start && now < BLACK_FRIDAY.end;
+// PROMO_BLACK_FRIDAY=off turns the offer off (used on the stripe-test preview so test payments reach Stripe)
+export const blackFridayLive = (now = new Date()) => process.env.PROMO_BLACK_FRIDAY !== "off" && now >= BLACK_FRIDAY.start && now < BLACK_FRIDAY.end;
 
 /** The purchase key that makes the offer once per account: purchases.stripe_session_id is unique */
 const claimKey = (userId: string) => `promo:${BLACK_FRIDAY.product}:${userId}`;
