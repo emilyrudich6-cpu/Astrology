@@ -229,10 +229,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           )}
         </section>
 
-        <section className="panel">
-          <h3>Arrival alerts</h3>
-          <p className="hint">Readings land on surprise days. Turn on alerts so you see them right away. We always email you too.</p>
-          <PushButton vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
+        <section className="panel alerts-panel">
+          <h3>Turn on text alerts</h3>
+          <p>Get a text when your timeline is updated or your monthly update is ready.</p>
+          <PushButton vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} label="Turn on text alerts" />
         </section>
 
         <details className="full dash-fold" id="numerology">

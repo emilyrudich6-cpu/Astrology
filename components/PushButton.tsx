@@ -7,7 +7,7 @@ const toKey = (b64: string) => {
   return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
 };
 
-export default function PushButton({ vapidKey }: { vapidKey: string }) {
+export default function PushButton({ vapidKey, label = "Turn on alerts" }: { vapidKey: string; label?: string }) {
   const [state, setState] = useState<"checking" | "unsupported" | "ios-install" | "off" | "on" | "blocked">("checking");
   useEffect(() => {
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -34,5 +34,5 @@ export default function PushButton({ vapidKey }: { vapidKey: string }) {
   if (state === "blocked") return <p className="hint">Alerts are blocked. Turn them on for this site in your browser settings.</p>;
   if (state === "ios-install") return <p className="hint">On iPhone: tap Share, then Add to Home Screen, open the site from your home screen and come back here.</p>;
   if (state === "unsupported") return <p className="hint">This browser can't show alerts. You'll still get an email.</p>;
-  return <button className="btn small" disabled={state === "checking"} onClick={enable}>Turn on alerts</button>;
+  return <button className="btn alerts-btn" disabled={state === "checking"} onClick={enable}>{label}</button>;
 }
