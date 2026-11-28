@@ -13,14 +13,14 @@ const memHits = new Map<string, number>();
 const dbReady = () => !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
-async function cached(key: string): Promise<string | null> {
+export async function cached(key: string): Promise<string | null> {
   if (memCache.has(key)) return memCache.get(key)!;
   if (!dbReady()) return null;
   const { data } = await supabaseAdmin().from("free_cache").select("value").eq("key", key).maybeSingle();
   if (data?.value) memCache.set(key, data.value);
   return data?.value ?? null;
 }
-async function store(key: string, value: string) {
+export async function store(key: string, value: string) {
   memCache.set(key, value);
   if (dbReady()) await supabaseAdmin().from("free_cache").upsert({ key, value });
 }
@@ -110,8 +110,8 @@ export async function founderText(cacheKey: string, data: unknown, tone: string,
   if (!process.env.ANTHROPIC_API_KEY) return { error: "unavailable" };
   if (!(await allow(ip))) return { error: "limit" };
   const text = await write(
-    `Write a short synastry preview (110 to 150 words, two short paragraphs) between the visitor and "the founder" of ${BRAND.name}. Address the visitor as "you" and call the other person "the founder" (never a name; if a pronoun is needed, use "they"). ${tone}
-Use only the placements and connections given; name two or three of the closest ones. End with one sentence on what a full reading would explore next.
+    `Write a short synastry preview between the visitor and "the founder" of ${BRAND.name}: two or three personalized insights, each one or two sentences, separated by a blank line (90 to 150 words in all). Address the visitor as "you" and call the other person "the founder" (never a name; if a pronoun is needed, use "they"). ${tone}
+Each insight names one real connection from the data and what it might feel like. Use only the placements and connections given; if a placement says it isn't shown without a birth time, don't interpret it.
 DATA: ${JSON.stringify(data)}`, 700);
   await store(key, text);
   return { text };

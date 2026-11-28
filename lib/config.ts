@@ -39,8 +39,11 @@ export const TIERS: Record<Tier, {
   deep: {
     // The subscription. Customers see "Vertex Point Monthly"; the internal key stays "deep" so existing members keep their plan.
     label: "Vertex Point Monthly", price: "$18 / month",
-    blurb: "Your Month Ahead, a monthly timeline update, Upcoming Transits included, two compatibility readings each billing month, and two personal astrology insights. Your insights arrive in Your readings on surprise days.",
-    perks: ["Your Month Ahead: three dates from your own transits", "A monthly timeline update", "Upcoming Transits included: your next 12 months of peak dates", "Two compatibility readings each billing month with your saved friends", "Two personal astrology insights a month, in Your readings on surprise days", "Extra compatibility readings $3.99 each"],
+    blurb: "Your Month Ahead, a monthly timeline update, Upcoming Transits included, full synastry readings with friends who share their chart, two compatibility readings each billing month, and two personal astrology insights. Your insights arrive in Your readings on surprise days.",
+    perks: ["Your Month Ahead: three dates from your own transits", "A monthly timeline update", "Upcoming Transits included: your next 12 months of peak dates",
+      "Full synastry readings with every friend who lets you compare charts (they only need a free account; these don't count toward your monthly readings)",
+      "North Node Connections: which friends bring you closer to your destiny",
+      "Two compatibility readings each billing month with your saved charts", "Two personal astrology insights a month, in Your readings on surprise days", "Extra compatibility readings $3.99 each"],
     monthlyTimeline: true, questionsPerMonth: 2, savedPeople: 30, compatPerMonth: 2, fullChart: false, // the Deep Dive is its own $27 reading
     stripeLookupKey: "vp_monthly", // $18/month. The older $9.99 "deep_monthly" price still maps here through its "tier" metadata
     stripeYearlyLookupKey: "deep_yearly", // not sold now; kept so existing yearly members keep their plan

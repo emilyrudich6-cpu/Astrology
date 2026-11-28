@@ -6,6 +6,8 @@ export const FEATURES = {
   journalCompare: process.env.FEATURE_JOURNAL_COMPARE === "on",
   /** Phase 3: Invite a friend to unlock a free synastry reading */
   referrals: process.env.FEATURE_REFERRALS === "on",
+  /** Later release: share your Today card with friends, and "You two today" notes (needs supabase/008) */
+  friendToday: process.env.FEATURE_FRIEND_TODAY === "on",
 };
 
 /** Deep Dive is the plan that includes the timeline comparison */

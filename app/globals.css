@@ -746,3 +746,65 @@ details.dash-fold > summary { padding: 16px 0; min-height: 48px; }
 .founder-result table.data { width: 100%; margin: 10px 0 16px; }
 .founder-aspects { padding-left: 1.1em; margin: 6px 0 14px; }
 .founder-aspects li { margin-bottom: 4px; }
+
+/* ---------- Today: constellation backdrop, compact purple chart panel, soft lavender transit cards ---------- */
+.today {
+  --lav: #f3ecfb; --lav-2: #e6dbf5; --plum-ink: #3a1752; --plum-mid: #5b2d7c;
+  min-height: 100vh; padding: 28px 16px 70px;
+  background:
+    radial-gradient(1.2px 1.2px at 12% 18%, #fff 60%, transparent), radial-gradient(1px 1px at 78% 12%, #e9dcff 60%, transparent),
+    radial-gradient(1.4px 1.4px at 64% 34%, #fff 60%, transparent), radial-gradient(1px 1px at 30% 62%, #d9c8f0 60%, transparent),
+    radial-gradient(1.2px 1.2px at 88% 70%, #fff 60%, transparent), radial-gradient(1px 1px at 8% 84%, #e9dcff 60%, transparent),
+    radial-gradient(1px 1px at 46% 8%, #fff 60%, transparent), radial-gradient(1.3px 1.3px at 22% 40%, #fff 60%, transparent),
+    radial-gradient(ellipse at 50% 0%, #2b1446 0%, #160a26 55%, #0e0618 100%);
+}
+.today-wrap { max-width: 560px; margin: 0 auto; }
+.today-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+.today-brand { display: inline-flex; align-items: center; gap: 8px; background: var(--lav); color: var(--plum-ink); border-radius: 999px; padding: 6px 16px 6px 6px; font: 700 .78rem/1 var(--body); letter-spacing: .14em; }
+.today-dot { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--plum-mid); color: #fff; font-size: .7rem; letter-spacing: 0; }
+.today-mode { color: #d9c8f0; font-size: var(--step--1); }
+.today h1 { font-family: var(--body); font-weight: 800; font-size: clamp(1.7rem, 7vw, 2.3rem); line-height: 1.15; color: #fff; margin-bottom: 18px; }
+.today-spark { color: #c9a8ff; font-size: .7em; vertical-align: super; margin-left: 4px; }
+.today-chart { width: min(260px, 72%); margin: 0 auto 18px; padding: 14px 14px 12px; border-radius: 22px; background: #3d1b5e; box-shadow: inset 0 0 0 1px #6b3e8f, 0 14px 40px -18px rgba(167, 120, 230, .6); text-align: center; }
+.today-chart figcaption, .today-big3 { color: #f1e6ff; font: 700 .72rem/1.4 var(--body); letter-spacing: .08em; text-transform: uppercase; margin: 0 0 8px; }
+.today-big3 { margin: 8px 0 0; font-weight: 600; }
+.today-card { background: #fbf8ff; color: var(--plum-ink); border-radius: 22px; padding: 18px 18px 14px; margin: 0 0 14px; box-shadow: 0 6px 0 -1px #cdb6ea, 0 16px 34px -20px rgba(0, 0, 0, .8); }
+.today-badge { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.today-pill { background: var(--lav-2); color: var(--plum-mid); border-radius: 999px; padding: 4px 12px; font: 700 .72rem/1.2 var(--body); letter-spacing: .14em; text-transform: uppercase; }
+.today-kicker { margin-left: auto; color: #8a6aa8; font-size: .78rem; }
+.today-card h2 { font-family: var(--body); font-weight: 800; font-size: 1.3rem; line-height: 1.2; color: var(--plum-ink); margin: 0 0 6px; }
+.today-text { color: #4b3a5c; margin: 0 0 10px; }
+.today-from { color: var(--plum-mid); font-size: var(--step--1); margin: -4px 0 10px; }
+.today-details { background: var(--lav); border-radius: 12px; padding: 8px 12px; }
+.today-details summary { cursor: pointer; color: var(--plum-mid); font: 600 .82rem/1.4 var(--body); }
+.today-details p { margin: 6px 0 2px; color: var(--plum-mid); font-size: .82rem; }
+.today-foot { text-align: center; margin-top: 24px; color: #efe6fa; }
+.today-foot .hint { color: #cbbddb; }
+.today-foot a:not(.btn) { color: #fff; }
+
+/* ---------- Friends and North Node Connections: deep plum, lilac, small celestial details ---------- */
+.friends-page h1 { font-size: var(--step-3); }
+.friends-kicker { color: #c9a8ff; font: 700 .74rem/1 var(--body); letter-spacing: .16em; text-transform: uppercase; margin: 0 0 10px; }
+.friend-invite { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0 6px; }
+.friend-invite input { flex: 1 1 220px; min-width: 0; background: var(--ink-2); color: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: .9rem; }
+.friend-toggle { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; cursor: pointer; }
+.friend-toggle input { margin-top: 4px; accent-color: #c9a8ff; width: auto; flex: none; }
+.friend-toggle > span { flex: 1; text-align: left; }
+.friend-acct h4 a { color: var(--paper); text-decoration: none; }
+.friends-empty, .nn-empty { color: var(--muted); }
+.friend-readings { list-style: none; padding: 0; margin: 14px 0; }
+.friend-readings li { background: #2a1238; border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; box-shadow: inset 0 0 0 1px #4a2d5a; }
+.nn-section { margin: 10px auto 26px; padding: 22px 18px; border-radius: 22px; background: radial-gradient(1px 1px at 14% 20%, #fff 60%, transparent), radial-gradient(1px 1px at 84% 16%, #e9dcff 60%, transparent), radial-gradient(1.2px 1.2px at 70% 80%, #fff 60%, transparent), linear-gradient(160deg, #2c1236 0%, #1b0a24 100%); box-shadow: inset 0 0 0 1px #4a2d5a; }
+.nn-section h2 { font-size: var(--step-2); margin-bottom: 14px; }
+.nn-list { list-style: none; padding: 0; margin: 0 0 12px; }
+.nn-card { display: flex; gap: 12px; align-items: flex-start; text-decoration: none; color: var(--paper); background: rgba(217, 200, 240, .08); border-radius: 16px; padding: 14px; margin-bottom: 10px; box-shadow: inset 0 0 0 1px rgba(217, 200, 240, .22); }
+.nn-card:hover { background: rgba(217, 200, 240, .14); }
+.nn-rank { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #d9c8f0; color: var(--orchid-ink); font: 700 .9rem/1 var(--body); }
+.nn-body { display: flex; flex-direction: column; gap: 4px; }
+.nn-title { font-family: var(--display); font-size: 1.2rem; line-height: 1.2; }
+.nn-title strong { font-weight: 600; }
+.nn-line { color: #d9cde6; font-size: .92rem; }
+.nn-go { margin-left: auto; color: #c9a8ff; font-size: .8rem; }
+/* The wheel's hairlines are drawn in var(--line); brighten them on Today's purple panel */
+.today-chart { --line: #8a62b0; }
+@media (max-width: 660px) { .nn-section { margin-left: 16px; margin-right: 16px; } }

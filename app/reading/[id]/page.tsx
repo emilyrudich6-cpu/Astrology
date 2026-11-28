@@ -7,6 +7,7 @@ import DeepDiveView from "@/components/reading/DeepDiveView";
 import AudioPreorder from "@/components/AudioPreorder";
 import EmilyCard, { CompareWithFriend } from "@/components/EmilyCard";
 import { isEmily } from "@/lib/emily";
+import { compareAccess, CLOSED_REASON } from "@/lib/friendships";
 import { natalChart } from "@/lib/engine/natal";
 import { birthFromRow } from "@/lib/pipeline";
 
@@ -20,6 +21,17 @@ export default async function Reading({ params }: { params: Promise<{ id: string
   const { data: r } = await db.from("readings").select("*").eq("id", id).maybeSingle();
   const admin = isAdmin(user.email);
   if (!r || (!admin && (r.user_id !== user.id || !r.delivered_at))) notFound();
+  // Friend synastry: friendship, the friend's permission and the membership are checked every time it's opened
+  if (r.friend_id) {
+    const access = await compareAccess(r.user_id, r.friend_id);
+    if (!access.ok) return (
+      <section className="narrow reading">
+        <p className="no-print"><Link href="/friends">Back to Friends</Link></p>
+        <h1 style={{ fontSize: "var(--step-2)" }}>This reading is closed</h1>
+        <p>{CLOSED_REASON[access.reason]}</p>
+      </section>
+    );
+  }
   if (!r.body) return <section className="narrow reading"><p>This reading hasn't been written yet.</p></section>;
   if (r.user_id === user.id && !r.read_at) await db.from("readings").update({ read_at: new Date().toISOString() }).eq("id", id);
   // The Deep Dive opens with the chart and its tables, so it needs the owner's birth details

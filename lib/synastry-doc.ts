@@ -40,14 +40,14 @@ function bornLine(b: BirthData) {
 export const LIMITED_NOTE = "We used the birth details you had. Adding a birth time unlocks a more detailed comparison.";
 const NOT_SHOWN = "not shown without a birth time";
 
-function profile(c: NatalChart, b: BirthData, privateBirth = false) {
+function profile(c: NatalChart, b: BirthData, privateBirth = false, signsOnly = false) {
   const P = Object.fromEntries(c.planets.map(p => [p.name, p]));
-  const at = (n: string) => !P[n] ? NOT_SHOWN : pr(`${P[n].position}${P[n].house ? ` (${ordinal(P[n].house)}${n === "Sun" || n === "Moon" ? " house" : ""})` : ""}`);
+  const at = (n: string) => !P[n] ? NOT_SHOWN : signsOnly ? P[n].sign : pr(`${P[n].position}${P[n].house ? ` (${ordinal(P[n].house)}${n === "Sun" || n === "Moon" ? " house" : ""})` : ""}`);
   const retro = c.planets.filter(p => p.retrograde).map(p => p.name);
   return {
     name: c.name, born: privateBirth ? "Kept private" : bornLine(b),
     sun: at("Sun"), moon: at("Moon"),
-    rising: c.angles ? pr(c.angles[0].position) : NOT_SHOWN,
+    rising: c.angles ? (signsOnly ? signOf(c.angles[0].lon) : pr(c.angles[0].position)) : NOT_SHOWN,
     venus: at("Venus"), mars: at("Mars"),
     bornWith: retro.length ? `${listJoin(retro)} retrograde` : "No planets retrograde",
   };
@@ -91,7 +91,7 @@ function steadyOverlay(from: NatalChart, fromVars: NatalChart[], into: NatalChar
   return same.map((r, i) => ({ ...r, id: `${prefix}${i + 1}` }));
 }
 
-export function synastryCalc(me: BirthData, them: BirthData, relationship: string, now: Date, opts: { privateB?: boolean } = {}) {
+export function synastryCalc(me: BirthData, them: BirthData, relationship: string, now: Date, opts: { privateB?: boolean; privateChart?: boolean } = {}) {
   let a = natalChart(me), b = natalChart(them);
   // Each side as it could be across the birth day (just the one chart when the time is known)
   let aVars = [a], bVars = [b];
@@ -161,13 +161,14 @@ export function synastryCalc(me: BirthData, them: BirthData, relationship: strin
     charts: { a, b },
     header: {
       relationship, subtitle: SUBTITLE[relationship] ?? SUBTITLE.partner,
-      a: profile(a, me), b: profile(b, them, opts.privateB),
+      a: profile(a, me), b: profile(b, them, opts.privateB, opts.privateChart),
       limited,
       note: (limited ? [LIMITED_NOTE] : [])
         .concat(b.birth.timeKnown && !opts.privateB ? [`${b.name}'s Rising and house cusps depend on the ${bornLine(them).split(" · ")[1]} birth time; a few minutes either way could shift placements near a cusp.`] : []),
       prepared: fmtDay(now),
     },
-    wheels: [a, b].map(c => ({
+    // A friend's chart stays private: only the viewer's own wheel is drawn
+    wheels: (opts.privateChart ? [a] : [a, b]).map(c => ({
       planets: c.planets.map(p => ({ name: p.name, lon: p.lon, retrograde: p.retrograde })),
       cusps: c.houseCusps?.map(h => h.lon) ?? null, asc: c.angles?.[0].lon ?? null,
     })),
@@ -221,7 +222,7 @@ export interface SynastryText {
 }
 export interface SynastryDoc { v: "synastry1"; calc: Omit<ReturnType<typeof synastryCalc>, "charts">; text: SynastryText }
 
-export async function synastryDocReading(me: BirthData, them: BirthData, relationship: string, now = new Date(), opts: { privateB?: boolean } = {}) {
+export async function synastryDocReading(me: BirthData, them: BirthData, relationship: string, now = new Date(), opts: { privateB?: boolean; privateChart?: boolean } = {}) {
   const calc = synastryCalc(me, them, relationship, now, opts);
   const { charts, ...shown } = calc;
   const { a, b } = charts;
@@ -229,7 +230,7 @@ export async function synastryDocReading(me: BirthData, them: BirthData, relatio
   // With an unknown birth time the Big Three summary could include a Moon or Rising that isn't certain, so it's left out
   const brief = (c: NatalChart) => ({ ...(c.birth.timeKnown ? { bigThree: c.bigThree } : { birthTimeUnknown: true }), planets: c.planets.map(p => ({ name: p.name, position: p.position, house: p.house, retrograde: p.retrograde })), angles: c.angles?.map(x => ({ name: x.name, position: x.position })), warnings: c.warnings });
   const text = await writeJSON<SynastryText>(SYSTEM,
-    `Write the synastry reading for ${a.name} (the member) and ${b.name}. Relationship: ${relationship}. ${toneFor(relationship)} Use wording and examples that fit this relationship throughout. "aInB" rows are ${a.name}'s planets in ${b.name}'s houses ('feel' is how it feels to ${b.name}); "bInA" rows are ${b.name}'s planets in ${a.name}'s houses ('feel' is how it feels to ${a.name}). Today is ${shown.header.prepared}.${limited ? " One birth time is unknown, so this is a shorter comparison: keep every text brief, use only the placements and rows given, and never mention a Rising sign, houses or any planet that isn't listed for that person." : ""}`,
+    `Write the synastry reading for ${a.name} (the member) and ${b.name}. Relationship: ${relationship}. ${toneFor(relationship)} Use wording and examples that fit this relationship throughout. "aInB" rows are ${a.name}'s planets in ${b.name}'s houses ('feel' is how it feels to ${b.name}); "bInA" rows are ${b.name}'s planets in ${a.name}'s houses ('feel' is how it feels to ${a.name}). Today is ${shown.header.prepared}.${opts.privateChart ? ` Keep ${b.name}'s chart private: never state ${b.name}'s degrees, houses, birth date, birth time or birthplace. Name signs and the connections between the two charts only.` : ""}${limited ? " One birth time is unknown, so this is a shorter comparison: keep every text brief, use only the placements and rows given, and never mention a Rising sign, houses or any planet that isn't listed for that person." : ""}`,
     { relationship, [a.name]: brief(a), [b.name]: brief(b), aInB: shown.aInB, bInA: shown.bInA, aspectRows: shown.aspects,
       natalRetrogrades: shown.retro, keyDateCandidates: shown.keyDates },
     schema, limited ? 6000 : 9000,

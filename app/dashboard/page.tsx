@@ -2,8 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import ChartWheel from "@/components/ChartWheel";
 import AskQuestion from "@/components/AskQuestion";
-import SavedFriends from "@/components/SavedFriends";
-import { bigThree, SAVED_FRIENDS_MAX } from "@/lib/friends";
+import { bigThree } from "@/lib/friends";
 import PushButton from "@/components/PushButton";
 import { CheckoutButton, ManageBillingButton, BuyButton } from "@/components/BillingButtons";
 import BuyCompatibility from "@/components/BuyCompatibility";
@@ -172,10 +171,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <h3>{ONE_TIME.synastry.label}</h3>
           <p className="hint">{ONE_TIME.synastry.blurb} <Link href="/synastry">See an example</Link></p>
           {tier.compatPerMonth === 0 && compat && can.synastry && <BuyCompatibility price={compat.price} />}
-          <h4 className="sub-h">Saved Friends</h4>
-          <SavedFriends friends={friends} me={bigThree(birthFromRow(profile))} myName={profile.name || "You"} max={SAVED_FRIENDS_MAX}
-            price={compat?.price ?? ONE_TIME.synastry.price}
-            plan={tier.compatPerMonth > 0 ? { perMonth: tier.compatPerMonth, remaining: Math.max(0, tier.compatPerMonth - compatThisMonth), extraPrice: ONE_TIME.extra.price, renews } : null} />
+          {/* Friends (invites, permissions, friend synastry, North Node Connections and saved charts) live in one place */}
+          <p><Link className="btn" href="/friends">Open Friends</Link></p>
+          <p className="hint">Invite friends, choose who can compare charts with you{friends.length ? `, and see your ${friends.length} saved chart${friends.length === 1 ? "" : "s"}` : ""}. {TIERS.deep.label} members also get full synastry with friends and North Node Connections.</p>
         </section>
 
         {!hasDeepDive && (
