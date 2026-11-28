@@ -38,8 +38,8 @@ export function offerForNext(next: string | null | undefined): Offer | null {
  *  interval shown on the site (the webhook and the return page can fulfil all of them). */
 export async function availability(): Promise<Record<OfferKey, boolean>> {
   const out = { synastry: false, deepdive: false, yearahead: false, deep: false } as Record<OfferKey, boolean>;
-  if (!process.env.STRIPE_SECRET_KEY) return out;
-  await Promise.all(OFFERS.map(async o => { try { out[o.key] = await priceMatches(o.lookupKey, o.price, o.interval); } catch { out[o.key] = false; } }));
+  if (process.env.STRIPE_SECRET_KEY)
+    await Promise.all(OFFERS.map(async o => { try { out[o.key] = await priceMatches(o.lookupKey, o.price, o.interval); } catch { out[o.key] = false; } }));
   if (LAUNCH_DEEPDIVE.on) out.deepdive = true; // the free claim needs no Stripe price
   return out;
 }

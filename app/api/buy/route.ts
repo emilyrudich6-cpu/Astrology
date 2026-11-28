@@ -16,10 +16,9 @@ export async function POST(req: Request) {
   const [user, body] = await Promise.all([currentUser(), req.json().catch(() => ({}))]);
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const product = body.product as OneTimeKey;
-  if (!process.env.STRIPE_SECRET_KEY) return NextResponse.json({ error: "This isn't available right now." }, { status: 400 });
   const db = supabaseAdmin();
   const [price, { data: p }] = await Promise.all([
-    ONE_TIME[product]?.enabled ? currentOffer(product).then(o => (o ? priceIdForLookupKey(o.lookupKey) : undefined)) : Promise.resolve(undefined),
+    ONE_TIME[product]?.enabled && process.env.STRIPE_SECRET_KEY ? currentOffer(product).then(o => (o ? priceIdForLookupKey(o.lookupKey) : undefined)) : Promise.resolve(undefined),
     db.from("profiles").select("stripe_customer_id,birth_date,tier").eq("id", user.id).single(),
   ]);
   if (!p?.birth_date) return NextResponse.json({ error: "Add your birth details first." }, { status: 400 });
