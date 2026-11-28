@@ -75,7 +75,7 @@ export default function FullChartView({ doc, children }: { doc: FullChartDoc; ch
       </Section>
 
       {t.angles?.length > 0 && c.wheel.asc != null && (
-        <Section title="The Angles" intro="The angles are the most personal points in a chart. They depend on your exact birth minute and place. (Your Descendant, the partner point, is read in your synastry readings.)">
+        <Section id="dd-angles" title="The Angles" intro="The angles are the most personal points in a chart. They depend on your exact birth minute and place. (Your Descendant, the partner point, is read in your synastry readings.)">
           {t.angles.filter(a => !/descendant/i.test(a.name)).map((a, i) => (
             <div key={i} className="doc-item">
               <h3>{a.name} <span className="doc-sub">— {a.subtitle}</span></h3>
@@ -85,14 +85,14 @@ export default function FullChartView({ doc, children }: { doc: FullChartDoc; ch
         </Section>
       )}
 
-      <Section title="Planets & Aspects: planet by planet">
+      <Section id="dd-planets" title="Planets & Aspects: planet by planet">
         {t.planets?.map((p, i) => (
-          <div key={i} className="doc-item"><h4>{p.heading}</h4><Rich text={p.text} /></div>
+          <div key={i} className="doc-item" id={`dd-planet-${(p.heading.match(/^[A-Za-z]+/)?.[0] ?? "x").toLowerCase()}`}><h4>{p.heading}</h4><Rich text={p.text} /></div>
         ))}
       </Section>
 
       {c.houseRows && (
-        <Section title="The Houses">
+        <Section id="dd-houses" title="The Houses">
           <Table head={["House", "Cusp", "Ruler & where it lives", "What's inside"]} rows={c.houseRows.map(r => [r.house, r.cusp, r.ruler, r.inside])} />
           <p><strong>Where the weight sits:</strong> <Inline text={t.housesWeight} /></p>
           {t.hemispheres && <p><strong>Hemispheres:</strong> <Inline text={t.hemispheres} /></p>}
@@ -149,7 +149,7 @@ export default function FullChartView({ doc, children }: { doc: FullChartDoc; ch
         <ul className="doc-list">{c.milestones.map((m, i) => <li key={m.id}><strong>{m.when}</strong> — {m.event}{byId(t.milestoneNotes, m.id, i)?.meaning ? <>: <Inline text={byId(t.milestoneNotes, m.id, i)!.meaning} /></> : null}</li>)}</ul>
       </Section>
 
-      <Section title={`Your Timeline: ${h.timelineSpan}`} intro="Outer-planet transits are felt for weeks before and after the exact date. Several dates mean several passes because of retrogrades; the last one is usually the integration pass.">
+      <Section id="dd-timeline" title={`Your Timeline: ${h.timelineSpan}`} intro="Outer-planet transits are felt for weeks before and after the exact date. Several dates mean several passes because of retrogrades; the last one is usually the integration pass.">
         <h3 className="doc-h3">Today's sky: {h.prepared}</h3>
         <Rich text={t.todayIntro} />
         <ul className="doc-list">{t.todayBullets?.map((b, i) => <li key={i}><Inline text={b} /></li>)}</ul>

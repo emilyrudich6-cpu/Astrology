@@ -5,6 +5,7 @@ import { md } from "@/lib/markdown";
 import ReadingBody from "@/components/reading/ReadingBody";
 import DeepDiveView from "@/components/reading/DeepDiveView";
 import AudioPreorder from "@/components/AudioPreorder";
+import OpenOnHash from "@/components/reading/OpenOnHash";
 import EmilyCard, { CompareWithFriend } from "@/components/EmilyCard";
 import { isEmily } from "@/lib/emily";
 import { compareAccess, CLOSED_REASON } from "@/lib/friendships";
@@ -49,6 +50,7 @@ export default async function Reading({ params }: { params: Promise<{ id: string
   return (
     <section className={`reading ${r.body.startsWith('{"v":') ? "" : "narrow"}`}>
       <p className="narrow no-print"><Link href="/dashboard">Back to my readings</Link></p>
+      {r.kind === "fullchart" && <OpenOnHash />}
       {admin && !r.delivered_at && <div className="notice narrow">Admin preview: not delivered yet (due {new Date(r.deliver_at).toLocaleString()}).</div>}
       {r.body.startsWith('{"v":') ? <ReadingBody body={r.body}>{friendCards}{r.kind === "fullchart" && r.user_id === user.id && <AudioPreorder />}</ReadingBody>
         : r.kind === "natal" ? <DeepDiveView body={r.body} chart={chart}>{r.user_id === user.id && <AudioPreorder />}</DeepDiveView>

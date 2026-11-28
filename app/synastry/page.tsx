@@ -66,6 +66,13 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
   const signedIn = !!(await currentUser());
   // The full example is the real report, written once and saved; until then the short example shows
   const doc = await exampleDoc();
+  // Quote and teaser come from the saved report itself, so they always match it
+  const topId = doc?.text.top5?.[0]?.id;
+  const topRow = topId ? doc!.calc.aspects.find(x => x.id === topId) : undefined;
+  const quote = topRow ? { aspect: topRow.aspect, line: doc!.text.aspects.find(x => x.id === topId)?.text ?? doc!.text.top5[0].line } : null;
+  const dateId = doc?.text.keyDates?.[0]?.id;
+  const keyDate = dateId ? doc!.calc.keyDates.find(k => k.id === dateId) : undefined;
+  const teaser = keyDate ? { date: keyDate.date, text: doc!.text.keyDates[0].forBoth } : null;
   if (!doc && process.env.CRON_SECRET && process.env.NEXT_PUBLIC_SITE_URL) {
     const site = process.env.NEXT_PUBLIC_SITE_URL, secret = process.env.CRON_SECRET;
     after(() => fetch(`${site}/api/example/synastry`, { method: "POST", headers: { authorization: `Bearer ${secret}` }, signal: AbortSignal.timeout(5000) }).catch(() => {}));
@@ -116,14 +123,16 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
           <summary><span className="btn hot-pink">See a full example reading</span></summary>
           <p className="duo-label">Example reading. Mara and Theo are fictional, and so are their birth details.</p>
           <figure className="duo-insight">
-            <figcaption>From Mara &amp; Theo&apos;s reading <span>(fictional)</span></figcaption>
-            <blockquote>Her Aries Sun trines his Venus in Leo, less than a degree from exact: he admires her nerve, and she lights up around his warmth.</blockquote>
+            <figcaption>From Mara &amp; Theo&apos;s reading <span>(fictional)</span>{quote && <> · {quote.aspect}</>}</figcaption>
+            <blockquote>{quote ? quote.line : "Her Aries Sun trines his Venus in Leo, less than a degree from exact: he admires her nerve, and she lights up around his warmth."}</blockquote>
           </figure>
           <nav className="duo-jump" aria-label="Jump to a part of the example">
             {doc ? <><a href="#syn-vibe">The vibe</a><a href="#syn-houses">Whose houses</a><a href="#syn-aspects">The aspects</a><a href="#syn-dates">Key dates</a></>
               : <><a href="#attraction">Attraction</a><a href="#friction">Friction</a><a href="#timelines">When your timelines line up</a></>}
           </nav>
-          <p className="duo-offer">Their timelines line up <strong>mid-November 2026 to mid-January 2027</strong> and again in <strong>late June to July 2027</strong>. Yours shows the dates for the two of you.</p>
+          {teaser
+            ? <p className="duo-offer">Their next key date: <strong>{teaser.date}</strong>. {teaser.text} Yours shows the dates for the two of you.</p>
+            : <p className="duo-offer">Their timelines line up <strong>mid-November 2026 to mid-January 2027</strong> and again in <strong>late June to July 2027</strong>. Yours shows the dates for the two of you.</p>}
           {doc ? (
             <div className="example-report"><SynastryView doc={doc} /></div>
           ) : (

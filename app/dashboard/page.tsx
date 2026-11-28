@@ -9,6 +9,7 @@ import BuyCompatibility from "@/components/BuyCompatibility";
 import { planUsedThisMonth, allowanceStart } from "@/lib/quota";
 import { monthThemes } from "@/lib/month-ahead";
 import { memberPerks } from "@/lib/plans";
+import { growthPreview } from "@/lib/growth";
 import { currentOffer } from "@/lib/stripe";
 import AutoRefresh from "@/components/AutoRefresh";
 import StartFullChart from "@/components/StartFullChart";
@@ -92,6 +93,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const kindLabel: Record<string, string> = { natal: "your chart reading", timeline: "your monthly timeline", question: "an answer to your question", synastry: "your Compatibility Reading", yearahead: "your Upcoming Transits", fullchart: "your Natal Chart Deep Dive" };
   const can = await availability(); // a buy button shows only when Stripe charges exactly the price shown
   const hasTransits = (readings ?? []).some(r => r.kind === "yearahead" && r.status !== "failed");
+  // Deep Dive owners: a personal Upcoming Transits preview that links into their own Deep Dive
+  const myDeepDive = (readings ?? []).find(r => r.kind === "fullchart" && r.delivered_at);
+  const growth = myDeepDive ? growthPreview(birthFromRow(profile)) : null;
   const hasDeepDive = (readings ?? []).some(r => r.kind === "fullchart" && r.status !== "failed");
   const freeDD = !hasDeepDive && (await freeDeepDiveAvailable(user.id));
   const monthly = TIERS.deep.price.replace(" / ", "/");
@@ -189,6 +193,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             {can.deepdive
               ? <BuyButton product="deepdive" label={freeDD ? `${LAUNCH_DEEPDIVE.cta} · Free` : `${ONE_TIME.deepdive.cta} · ${ONE_TIME.deepdive.price}`} />
               : <p className="hint">Coming soon.</p>}
+          </section>
+        )}
+        {growth && myDeepDive && (
+          <section className="panel growth-preview">
+            <p className="growth-kicker">✦ Upcoming Transits preview</p>
+            <h3>Where you may be growing: {growth.area}</h3>
+            <p>{growth.takeaway}</p>
+            <p><Link href={`/reading/${myDeepDive.id}#${growth.anchor}`}>Learn more in your Deep Dive</Link></p>
           </section>
         )}
         {ONE_TIME.yearahead.enabled && (

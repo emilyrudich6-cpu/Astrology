@@ -25,13 +25,13 @@ export default function FounderCompare({ fullCta }: { fullCta: string }) {
   );
   return (
     <div className="founder-result" aria-live="polite">
-      <h3>You + the founder <span className="hint">{KIND[res.relationship]}</span></h3>
+      <h3>Compare your chart with Emily&apos;s <span className="hint">{KIND[res.relationship]}</span></h3>
       <div className="duo-wheels" aria-hidden="true">
         <div className="w1"><ChartWheel label="Your chart" planets={res.wheels[0].planets} cusps={res.wheels[0].cusps} asc={res.wheels[0].asc} /></div>
-        <div className="w2"><ChartWheel label="The founder's chart" planets={res.wheels[1].planets} cusps={res.wheels[1].cusps} asc={res.wheels[1].asc} /></div>
+        <div className="w2"><ChartWheel label="Emily's chart" planets={res.wheels[1].planets} cusps={res.wheels[1].cusps} asc={res.wheels[1].asc} /></div>
       </div>
       <table className="data">
-        <thead><tr><th></th><th>You</th><th>The founder</th></tr></thead>
+        <thead><tr><th></th><th>You</th><th>Emily</th></tr></thead>
         <tbody>{ROWS.map(([label, k]) => <tr key={k}><th scope="row">{label}</th><td>{res.you[k]}</td><td>{res.founder[k]}</td></tr>)}</tbody>
       </table>
       {res.text && res.text.split(/\n\s*\n/).map((p, i) => <p key={i}>{p}</p>)}

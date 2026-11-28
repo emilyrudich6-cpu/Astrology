@@ -104,13 +104,13 @@ CHART: ${JSON.stringify(slim(c))}`, 900);
 
 /** The short written part of the founder preview on /synastry, cached per visitor chart and relationship */
 export async function founderText(cacheKey: string, data: unknown, tone: string, ip: string): Promise<FreeResult> {
-  const key = "founder1:" + sha(cacheKey);
+  const key = "founder2:" + sha(cacheKey);
   const hit = await cached(key);
   if (hit && hit.trim()) return { text: hit };
   if (!process.env.ANTHROPIC_API_KEY) return { error: "unavailable" };
   if (!(await allow(ip))) return { error: "limit" };
   const text = await write(
-    `Write a short synastry preview between the visitor and "the founder" of ${BRAND.name}: two or three personalized insights, each one or two sentences, separated by a blank line (90 to 150 words in all). Address the visitor as "you" and call the other person "the founder" (never a name; if a pronoun is needed, use "they"). ${tone}
+    `Write a short synastry preview between the visitor and Emily, the founder of ${BRAND.name}: two or three personalized insights, each one or two sentences, separated by a blank line (90 to 150 words in all). Address the visitor as "you" and call the other person "Emily" (if a pronoun is needed, use "they"). ${tone}
 Each insight names one real connection from the data and what it might feel like. Use only the placements and connections given; if a placement says it isn't shown without a birth time, don't interpret it.
 DATA: ${JSON.stringify(data)}`, 700);
   await store(key, text);

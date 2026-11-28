@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   let text = "";
   try {
     const r = await founderText(JSON.stringify([me.date, me.time, me.latitude, me.longitude, body.relationship]),
-      { you: a, founder: { ...b, born: undefined }, closest: aspects.map(x => `${x.aspect} (orb ${x.orb})`) }, toneFor(body.relationship), clientIp(req));
+      { you: a, emily: { ...b, born: undefined }, closest: aspects.map(x => `${x.aspect} (orb ${x.orb})`) }, toneFor(body.relationship), clientIp(req));
     if ("text" in r) text = r.text;
   } catch (e) { console.error("founder preview", e); }
   return NextResponse.json({ relationship: body.relationship, you: a, founder: b, note, wheels: calc.wheels, aspects, text });
