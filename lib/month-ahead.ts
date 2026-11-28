@@ -61,3 +61,51 @@ export function monthAhead(b: BirthData, now = new Date()): MonthAhead | null {
     return { items, question: ASK[lead] ?? "What do you want this month to be about?" };
   } catch { return null; }
 }
+
+// ---------- Month Ahead, as themes (what the membership shows now) ----------
+export const AREA: Record<string, string> = {
+  Sun: "Confidence and being seen", Ascendant: "Confidence and being seen", Moon: "Home and feelings", Mercury: "Conversations and ideas",
+  Venus: "Love, money and what you value", Mars: "Drive and ambition", Jupiter: "Growth and luck", Saturn: "Commitments and structure",
+  Midheaven: "Career and reputation", "North Node": "Your direction", Uranus: "Bigger shifts", Neptune: "Bigger shifts", Pluto: "Bigger shifts",
+};
+const AREA_INTRO: Record<string, string> = {
+  "Confidence and being seen": "This month keeps pointing back at you: how you show up and what you let people see.",
+  "Home and feelings": "Your inner world is busy this month: home, family and what you need to feel safe.",
+  "Conversations and ideas": "Talk is the theme: decisions, messages and the ideas you've been sitting on.",
+  "Love, money and what you value": "Love and worth are in focus: who and what you choose, and what you won't settle for.",
+  "Drive and ambition": "Your energy and your appetite to act are being stirred.",
+  "Growth and luck": "Openings and optimism: where you're being invited to think bigger.",
+  "Commitments and structure": "A month for the long game: responsibilities, limits and what you're building.",
+  "Career and reputation": "Your public path is active: work, visibility and how you're known.",
+  "Your direction": "Your North Node is lit: choices that move you toward the life you're growing into.",
+  "Bigger shifts": "Slow, deep change is working on you in the background.",
+};
+export interface MonthTheme { area: string; intro: string; tone: string; transits: { title: string; until: string }[] }
+
+/** The broader themes active in this chart over the next 30 days, strongest first. No fixed dates format:
+ *  each theme says what's in play and until when. */
+export function monthThemes(b: BirthData, now = new Date()): MonthTheme[] {
+  try {
+    const c = natalChart(b);
+    const end = new Date(now.getTime() + 30 * 864e5);
+    const from = now.toISOString().slice(0, 10), to = end.toISOString().slice(0, 10);
+    const reliable = (n: string) => c.birth.timeKnown || !["Moon", "Ascendant", "Midheaven"].includes(n);
+    const groups = new Map<string, { weight: number; items: { e: any; until: string }[] }>();
+    for (const e of transitTimeline(c, now, end)) {
+      if (!reliable(e.natal) || !AREA[e.natal]) continue;
+      const pass = e.passes.find(p => p.end >= from && p.start <= to);
+      if (!pass) continue;
+      const g = groups.get(AREA[e.natal]) ?? { weight: 0, items: [] };
+      g.weight += e.weight; g.items.push({ e, until: pass.end > to ? `past ${day(to)}` : day(pass.end) });
+      groups.set(AREA[e.natal], g);
+    }
+    return [...groups.entries()].sort((x, y) => y[1].weight - x[1].weight).slice(0, 3).map(([area, g]) => {
+      const items = g.items.sort((x, y) => y.e.weight - x.e.weight).slice(0, 3);
+      const lead = items[0].e;
+      return {
+        area, intro: AREA_INTRO[area] ?? "", tone: TONE[lead.aspect] ?? "",
+        transits: items.map(({ e, until }) => ({ title: `${["Sun", "Moon"].includes(e.transiting) ? "The " : ""}${e.transiting} ${VERB[e.aspect] ?? e.aspect} your ${e.natal}`, until })),
+      };
+    });
+  } catch { return []; }
+}

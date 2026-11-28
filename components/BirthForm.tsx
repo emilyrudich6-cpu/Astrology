@@ -4,12 +4,14 @@ import WhoIsThis from "./WhoIsThis";
 
 type Place = { label: string; latitude: number; longitude: number; timezone: string };
 
-export default function BirthForm({ endpoint, submitLabel, withRelationship = false, askWho = false, theirs = false, initial, onDone, onResult, extra, nameLabel, defaultRelationship = "partner" }: {
+export default function BirthForm({ endpoint, submitLabel, withRelationship = false, askWho = false, theirs = false, onCollect, initial, onDone, onResult, extra, nameLabel, defaultRelationship = "partner" }: {
   endpoint: string; submitLabel: string; withRelationship?: boolean; extra?: Record<string, string>;
   /** Synastry: after the details, ask "Who is this to you?" (Friend · Partner · Family) before anything is written */
   askWho?: boolean; onResult?: (j: any) => void;
   /** The form is for someone else's details (changes "my birth time" to "their birth time") */
   theirs?: boolean;
+  /** Collect the details without sending them anywhere (the next step sends them) */
+  onCollect?: (data: Record<string, unknown>) => void;
   nameLabel?: string; defaultRelationship?: string;
   initial?: Partial<{ name: string; relationship: string; birth_date: string; birth_time: string | null; birth_place: string; latitude: number; longitude: number; timezone: string }>;
   onDone?: () => void;
@@ -43,6 +45,8 @@ export default function BirthForm({ endpoint, submitLabel, withRelationship = fa
     if (!place) { setErr("Pick the birthplace from the list so we know its exact location."); return; }
     if (askWho && stage === "details") { setStage("who"); return; }
     if (askWho && !who) { setErr("Choose who this is to you."); return; }
+    const data = { name, relationship: askWho ? who : relationship, birth_date: date, birth_time: noTime ? null : time || null, birth_place: place.label, latitude: place.latitude, longitude: place.longitude, timezone: place.timezone };
+    if (onCollect) { onCollect(data); return; }
     setBusy(true);
     const r = await fetch(endpoint, {
       method: "POST", headers: { "content-type": "application/json" },

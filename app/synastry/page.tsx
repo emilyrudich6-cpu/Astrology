@@ -11,6 +11,7 @@ import { getInviteCode, inviteLink, inviteStatus } from "@/lib/referrals";
 import { blackFridayLive, BLACK_FRIDAY } from "@/lib/promo";
 import { emilyReady } from "@/lib/emily";
 import FounderCompare from "@/components/FounderCompare";
+import FirstConnection from "@/components/FirstConnection";
 
 export const metadata: Metadata = {
   title: "Synastry Reading · Vertex Point",
@@ -50,7 +51,7 @@ async function Invite() {
   return <InviteCard link={inviteLink(code)} state={await inviteStatus(user.id)} />;
 }
 
-export default function TwoOfYou() {
+export default async function TwoOfYou() {
   const a = natalChart(MARA), b = natalChart(THEO);
   const top = synastry(a, b).aspects.filter((x: any) => x.major).sort((x: any, y: any) => x.orb - y.orb).slice(0, 6);
   const wheel = (c: typeof a, label: string) => (
@@ -59,7 +60,8 @@ export default function TwoOfYou() {
   );
   const offer = ONE_TIME.synastry;
   const free = blackFridayLive();
-  const ctaLabel = free ? "Compare our charts · Free for Black Friday" : `Compare our charts · ${offer.price}`;
+  const ctaLabel = free ? `${offer.cta} · Free for Black Friday` : `${offer.cta} · ${offer.price}`;
+  const signedIn = !!(await currentUser());
   return (
     <div className="duo">
       <section className="narrow duo-hero">
@@ -79,9 +81,18 @@ export default function TwoOfYou() {
         </nav>
         <div className="duo-cta">
           <p className="duo-offer">Their timelines line up <strong>mid-November 2026 to mid-January 2027</strong> and again in <strong>late June to July 2027</strong>. Yours shows the dates for the two of you.</p>
-          <Link className="btn brass primary" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{ctaLabel}</Link>
-          {free && <p className="hint"><strong>Black Friday:</strong> your first synastry reading is free (usually {offer.price}). One per account, through {BLACK_FRIDAY.endsLabel}. No card needed.</p>}
-          <p className="hint">{free ? "After that, it's a single payment." : "A single payment."} Both charts included, plus a free month of your own timeline. Or get {TIERS.deep.compatPerMonth} a month with <Link href="/#plans">Vertex Point Monthly, {TIERS.deep.price.replace(" / ", "/")}</Link>.</p>
+          {/* Public sample: display names and this excerpt only */}
+          <figure className="sample-card" id="first">
+            <figcaption>Sample reading</figcaption>
+            <p className="sample-names">Emily &amp; S.</p>
+            <p className="sample-title">Same direction, familiar rhythm</p>
+            <blockquote>&ldquo;Your North Nodes are only 0°03′ apart. In this reading, that suggests a shared sense of where you&apos;re headed, along with some familiar habits you might fall back into together.&rdquo;</blockquote>
+          </figure>
+          <FirstConnection signedIn={signedIn} fullCta={ctaLabel} />
+          <p className="hint">Free: one real connection between two charts, with the aspect and exact orb. No account needed to see it.</p>
+          <p style={{ marginTop: 14 }}><Link className="btn ghost" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{ctaLabel}</Link></p>
+          {free && <p className="hint"><strong>Black Friday:</strong> your first Full Synastry is free (usually {offer.price}). One per account, through {BLACK_FRIDAY.endsLabel}. No card needed.</p>}
+          <p className="hint">Full Synastry is {offer.price}, one time per pair, and saved so you can reopen it any time. Or join <Link href="/#plans">{TIERS.deep.label}, {TIERS.deep.price.replace(" / ", "/")}</Link> for short Synastry and Destiny Connections with every friend who opts in.</p>
           <p className="hint"><a href="#example">Read the full example reading ↓</a></p>
         </div>
       </section>

@@ -38,7 +38,7 @@ export async function priceFor(t: Tier, interval: Interval = "month"): Promise<s
  *  The metadata keeps members on older prices (whose lookup key moved to a new price) on their plan. */
 export function tierForPrice(price?: Stripe.Price | null): Tier | null {
   const key = price?.lookup_key;
-  const byKey = key ? (Object.keys(TIERS) as Tier[]).find(t => TIERS[t].stripeLookupKey === key || TIERS[t].stripeYearlyLookupKey === key) : undefined;
+  const byKey = key ? (Object.keys(TIERS) as Tier[]).find(t => TIERS[t].stripeLookupKey === key || TIERS[t].stripeYearlyLookupKey === key || TIERS[t].legacyLookupKeys?.includes(key)) : undefined;
   if (byKey) return byKey;
   const meta = price?.metadata?.tier as Tier | undefined;
   return meta && meta !== "free" && meta in TIERS ? meta : null;

@@ -7,11 +7,10 @@ import PushButton from "@/components/PushButton";
 import { CheckoutButton, ManageBillingButton, BuyButton } from "@/components/BillingButtons";
 import BuyCompatibility from "@/components/BuyCompatibility";
 import { planUsedThisMonth, allowanceStart } from "@/lib/quota";
-import { monthAhead } from "@/lib/month-ahead";
+import { monthThemes } from "@/lib/month-ahead";
 import { currentOffer } from "@/lib/stripe";
 import AutoRefresh from "@/components/AutoRefresh";
 import StartFullChart from "@/components/StartFullChart";
-import StartIncluded from "@/components/StartIncluded";
 import TextAFriend from "@/components/TextAFriend";
 import WritingLoader from "@/components/WritingLoader";
 import { readingCards, cardState, KIND_NAME } from "@/lib/reading-status";
@@ -76,7 +75,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const periodStart = tier.compatPerMonth ? await allowanceStart(profile.stripe_subscription_id, profile.timezone) : "";
   // The allowance renews on the member's billing day
   const renews = tier.compatPerMonth ? (() => { const d = new Date(periodStart); d.setUTCMonth(d.getUTCMonth() + 1); return d.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: profile.timezone }); })() : undefined;
-  const ahead = profile.tier !== "free" ? monthAhead(birthFromRow(profile)) : null;
+  const ahead = profile.tier !== "free" ? monthThemes(birthFromRow(profile)) : [];
   const { data: people } = await db.from("people").select("id,name,relationship,birth_date,birth_time,birth_place,latitude,longitude,timezone")
     .eq("user_id", user.id).eq("purchased", false).order("created_at");
   const friends = (people ?? []).map(f => ({ ...f, birth_place: f.birth_place ?? "", big3: bigThree(birthFromRow(f)) }));
@@ -156,14 +155,18 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           ))}
         </ul>
 
-        {ahead && (
+        {ahead.length > 0 && (
           <section className="panel month-ahead" id="month-ahead" style={{ marginTop: 32 }}>
             <h3>Your Month Ahead</h3>
-            <p className="hint">Three dates from your own transits over the next 30 days.</p>
-            <ol>{ahead.items.map((x, i) => (
-              <li key={i}><strong className="hl when">{x.when}</strong><br /><strong>{x.title}.</strong> {x.text}</li>
-            ))}</ol>
-            <p className="ask">{ahead.question}</p>
+            <p className="hint">The broader themes active in your chart over the next 30 days.</p>
+            {ahead.map(t => (
+              <div key={t.area} className="month-theme">
+                <h4>{t.area}</h4>
+                <p>{t.intro} {t.tone}</p>
+                <ul>{t.transits.map(x => <li key={x.title}>{x.title} <span className="hint">· active until {x.until}</span></li>)}</ul>
+              </div>
+            ))}
+            <p className="hint"><Link href="/today">See today&apos;s piece of it on Today</Link></p>
           </section>
         )}
 
@@ -189,9 +192,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <details className="transit-drop" id="transits">
             <summary>{ONE_TIME.yearahead.label}</summary>
             <p className="hint">{ONE_TIME.yearahead.blurb}</p>
-            {tier.monthlyTimeline && profile.tier !== "free"
-              ? (hasTransits ? <p className="hint">Included in your membership. Yours is in Your readings.</p>
-                : <><p className="hint">Included in your membership.</p><StartIncluded endpoint="/api/transits" label={ONE_TIME.yearahead.cta ?? "Explore your transits"} /></>)
+            {hasTransits
+              ? <p className="hint">Yours is in Your readings.</p>
               : can.yearahead
                 ? <BuyButton product="yearahead" label={`${ONE_TIME.yearahead.cta} · ${ONE_TIME.yearahead.price}`} />
                 : <p className="hint">Coming soon.</p>}

@@ -197,3 +197,11 @@ export function houseOf(lon: number, cusps: number[]): number {
 export function wholeSignHouseOf(lon: number, asc: number): number {
   return ((signIndex(lon) - signIndex(asc) + 12) % 12) + 1;
 }
+
+/** The Vertex: where the prime vertical meets the ecliptic in the west. Computed as the Ascendant of the
+ *  co-latitude with the RAMC turned half a circle (checked against Swiss Ephemeris to about 1′). Needs a birth time. */
+export function vertexOf(date: Date, latitude: number, longitude: number): number {
+  const eps = obliquity(date);
+  const armc = norm360(A.SiderealTime(date) * 15 + longitude);
+  return ascendant(armc + 180, eps, 90 - latitude);
+}

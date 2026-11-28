@@ -11,7 +11,7 @@ const once = (k: "synastry" | "deepdive" | "yearahead", path: string, blurb: str
 
 /** The one-time readings, in the order they're shown, then the subscription */
 export const OFFERS: Offer[] = [
-  once("synastry", "/buy/synastry", "Your chart next to theirs: attraction, communication, friction and the dates your timelines line up."),
+  once("synastry", "/buy/synastry", "One time per pair, saved for good: both perspectives, easy dynamics, friction points, your strongest contacts and house overlays."),
   // Launch offer: shown as free with its own button while it's on (the server still checks each account)
   { ...once("deepdive", "/buy/deepdive", "Your long personal report: the angles, every planet and house, the aspects, and a timeline of exact dates."),
     ...(LAUNCH_DEEPDIVE.on ? { priceLine: "Free", cta: LAUNCH_DEEPDIVE.cta } : {}) },

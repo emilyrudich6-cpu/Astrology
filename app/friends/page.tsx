@@ -13,7 +13,8 @@ import { planUsedThisMonth, allowanceStart } from "@/lib/quota";
 import { natalChart } from "@/lib/engine/natal";
 import { localDay, pairTodayLine } from "@/lib/today";
 import SavedFriends from "@/components/SavedFriends";
-import { ShareInvite, PermissionToggle } from "@/components/friends/FriendControls";
+import { PermissionToggle } from "@/components/friends/FriendControls";
+import InviteFriends from "@/components/friends/InviteFriends";
 
 export const metadata: Metadata = { title: "Friends · Vertex Point", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -66,7 +67,7 @@ export default async function Friends() {
         <p className="friends-kicker">✦ Friends</p>
         <h1>Your friends on Vertex Point</h1>
         <p className="hint">Invite friends with your link. Each of you adds your own birth details once, and each of you decides, friend by friend, whether the other can compare charts with you.</p>
-        {code && <ShareInvite link={friendInviteLink(code)} />}
+        {code && <InviteFriends link={friendInviteLink(code)} />}
       </section>
 
       {member && (
@@ -109,15 +110,16 @@ export default async function Friends() {
           <div key={f.id} className="friend-card friend-acct">
             <div className="friend-head"><h4><Link href={`/friends/${f.id}`}>{f.name}</Link></h4></div>
             <PermissionToggle friendId={f.id} field="compare_allowed" initial={f.iAllowCompare} label={`Let ${f.name} compare charts with me`} hint="(they never see your birth details)" />
-            {FEATURES.friendToday && <PermissionToggle friendId={f.id} field="share_today" initial={f.iShareToday} label={`Share my Today card with ${f.name}`} />}
-            <p className="hint">
-              {!f.theyAllowCompare ? `${f.name} hasn't turned on chart comparison with you yet.`
-                : !member ? <>Synastry with friends is included with <Link href="/dashboard?plan=deep">{TIERS.deep.label}</Link>.</>
-                : <Link href={`/friends/${f.id}`}>Open your synastry with {f.name} →</Link>}
-            </p>
+            <PermissionToggle friendId={f.id} field="share_today" initial={f.iShareToday} label={`Share my day with ${f.name} (Friend Weather)`} />
+            {!f.theyAllowCompare ? <p className="hint">{f.name} hasn&apos;t opted in to chart comparison with you yet.</p> : (
+              <p className="friend-ctas">
+                <Link className="btn small" href={`/friends/${f.id}#get-along`}>Do we get along?</Link>
+                <Link className="linklike" href={`/friends/${f.id}`}>{f.theyShareToday && member ? "Friend Weather & " : ""}Destiny Connections →</Link>
+              </p>
+            )}
           </div>
         ))}
-        {!member && <p className="hint">With {TIERS.deep.label}, open a full synastry reading with every friend who allows it, plus North Node Connections. Friends only need a free account.</p>}
+        {!member && <p className="hint">With {TIERS.deep.label} ({TIERS.deep.price.replace(" / ", "/")}): short Synastry, Destiny Connections and Friend Weather with every friend who opts in. Friends only need a free account. Full Synastry is {ONE_TIME.synastry.price} per pair for everyone.</p>}
       </section>
 
       <section className="narrow panel" id="saved" style={{ maxWidth: 620 }}>

@@ -2,11 +2,9 @@
 // Each person separately (and reversibly) allows each friend to compare charts, and (later release) to see their Today card.
 // Every check here runs on the server, including when an old link to a reading or card is opened.
 import { createHash } from "crypto";
-import { after } from "next/server";
 import { supabaseAdmin } from "./supabase";
-import { writeNow, birthFromRow } from "./pipeline";
+import { birthFromRow } from "./pipeline";
 import { getInviteCode } from "./referrals";
-import { isWho } from "./relationship";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://vertexpoint.talk";
 export const friendInviteLink = (code: string) => `${SITE}/friends/join/${code}`;
@@ -88,9 +86,10 @@ export async function endFriendship(x: string, y: string) {
 
 export type CompareAccess = { ok: true; viewer: any; friend: any } | { ok: false; reason: "not_friends" | "no_permission" | "not_subscribed" | "no_chart" };
 
-/** The one access check for friend synastry: friendship, the friend's permission, the viewer's plan, both charts.
- *  Used when starting a reading, while writing it, and every time it's opened (including from an old link). */
-export async function compareAccess(viewerId: string, friendId: string): Promise<CompareAccess> {
+/** The one access check for friend comparisons: friendship, the friend's permission and both charts, plus the viewer's
+ *  plan for the membership features (short Synastry, Destiny Connections, Friend Weather). A purchased Full Synastry
+ *  doesn't need the plan. Used when starting, while writing, and every time a reading or card is opened. */
+export async function compareAccess(viewerId: string, friendId: string, opts: { membership?: boolean } = {}): Promise<CompareAccess> {
   if (!(await areFriends(viewerId, friendId))) return { ok: false, reason: "not_friends" };
   if (!(await allowed(friendId, viewerId, "compare_allowed"))) return { ok: false, reason: "no_permission" };
   const db = supabaseAdmin();
@@ -98,7 +97,7 @@ export async function compareAccess(viewerId: string, friendId: string): Promise
     db.from("profiles").select("*").eq("id", viewerId).maybeSingle(),
     db.from("profiles").select("*").eq("id", friendId).maybeSingle(),
   ]);
-  if (!isSubscriber(viewer?.tier)) return { ok: false, reason: "not_subscribed" };
+  if (opts.membership && !isSubscriber(viewer?.tier)) return { ok: false, reason: "not_subscribed" };
   if (!viewer?.birth_date || !friend?.birth_date) return { ok: false, reason: "no_chart" };
   return { ok: true, viewer, friend };
 }
@@ -110,30 +109,10 @@ export const CLOSED_REASON: Record<Exclude<CompareAccess, { ok: true }>["reason"
   no_chart: "One of you hasn't saved birth details yet.",
 };
 
-/** Same two charts + same relationship = same reading. Changing either birth details or the relationship makes a new one. */
-function chartKey(a: any, b: any, relationship: string) {
-  const f = (p: any) => [p.id, p.birth_date, p.birth_time ?? "", p.latitude, p.longitude, p.timezone].join("|");
-  return createHash("sha256").update(`${f(a)}#${f(b)}#${relationship}`).digest("hex").slice(0, 40);
-}
-
-/** Open (or reuse) the viewer's full synastry reading with a friend. Doesn't use the monthly reading allowance. */
-export async function openFriendReading(viewerId: string, friendId: string, relationship: string): Promise<{ ok: true; readingId: string } | { ok: false; error: string; status: number }> {
-  if (!isWho(relationship)) return { ok: false, error: "Choose who this is to you.", status: 400 };
-  const access = await compareAccess(viewerId, friendId);
-  if (!access.ok) return { ok: false, error: CLOSED_REASON[access.reason], status: 403 };
-  const key = chartKey(access.viewer, access.friend, relationship);
-  const db = supabaseAdmin();
-  const { data: existing } = await db.from("readings").select("id").eq("user_id", viewerId).eq("friend_id", friendId)
-    .eq("chart_key", key).neq("status", "failed").order("created_at", { ascending: false }).limit(1).maybeSingle();
-  if (existing) return { ok: true, readingId: existing.id };
-  const { data: r } = await db.from("readings").insert({
-    user_id: viewerId, kind: "synastry", friend_id: friendId, relationship, chart_key: key,
-    title: `You & ${access.friend.name || "your friend"}`, deliver_at: new Date().toISOString(),
-    paid: true, // included with the membership; paid readings aren't counted against the monthly allowance
-  }).select("id").single();
-  if (!r) return { ok: false, error: "Couldn't start the reading. Try again.", status: 500 };
-  after(() => writeNow([r.id]));
-  return { ok: true, readingId: r.id };
+/** One Full Synastry per pair: the same two charts (in this order) always give the same key */
+export function pairKey(a: any, b: any) {
+  const f = (p: any) => [p.birth_date, p.birth_time ?? "", Number(p.latitude).toFixed(4), Number(p.longitude).toFixed(4), p.timezone].join("|");
+  return createHash("sha256").update(`${f(a)}#${f(b)}`).digest("hex").slice(0, 40);
 }
 
 /** For the reading pipeline: the friend's chart, only if access still holds at the moment it's written */

@@ -21,6 +21,7 @@ export const TIERS: Record<Tier, {
   stripeLookupKey?: string;       // Stripe price lookup key, monthly
   yearlyPrice?: string;           // shown on the site
   stripeYearlyLookupKey?: string; // Stripe price lookup key, yearly
+  legacyLookupKeys?: string[];    // older prices that still belong to this plan (members keep their billing)
   forSale?: boolean;              // offered to new members
 }> = {
   free: {
@@ -38,14 +39,14 @@ export const TIERS: Record<Tier, {
   },
   deep: {
     // The subscription. Customers see "Vertex Point Monthly"; the internal key stays "deep" so existing members keep their plan.
-    label: "Vertex Point Monthly", price: "$18 / month",
-    blurb: "Your Month Ahead, a monthly timeline update, Upcoming Transits included, full synastry readings with friends who share their chart, two compatibility readings each billing month, and two personal astrology insights. Your insights arrive in Your readings on surprise days.",
-    perks: ["Your Month Ahead: three dates from your own transits", "A monthly timeline update", "Upcoming Transits included: your next 12 months of peak dates",
-      "Full synastry readings with every friend who lets you compare charts (they only need a free account; these don't count toward your monthly readings)",
-      "North Node Connections: which friends bring you closer to your destiny",
-      "Two compatibility readings each billing month with your saved charts", "Two personal astrology insights a month, in Your readings on surprise days", "Extra compatibility readings $3.99 each"],
-    monthlyTimeline: true, questionsPerMonth: 2, savedPeople: 30, compatPerMonth: 2, fullChart: false, // the Deep Dive is its own $27 reading
-    stripeLookupKey: "vp_monthly", // $18/month. The older $9.99 "deep_monthly" price still maps here through its "tier" metadata
+    label: "Vertex Point Monthly", price: "$9.99 / month",
+    blurb: "Today, your Month Ahead and Friend Weather, plus short Synastry and Destiny Connections with every friend who opts in. One plan, no credits.",
+    perks: ["Today: your own transits, the Moon and retrogrades, every day", "Month Ahead: the broader themes active in your chart",
+      "Friend Weather: a snapshot of each opted-in friend's day", "Short Synastry with every friend who opts in: where you click and where you clash",
+      "Destiny Connections: North Node, South Node and Vertex contacts with each opted-in friend"],
+    monthlyTimeline: true, questionsPerMonth: 0, savedPeople: 30, compatPerMonth: 0, fullChart: false, // Full Synastry and the Deep Dive are their own purchases
+    stripeLookupKey: "deep_monthly", // $9.99/month for new members
+    legacyLookupKeys: ["vp_monthly"], // $18/month members keep their billing and their plan
     stripeYearlyLookupKey: "deep_yearly", // not sold now; kept so existing yearly members keep their plan
     forSale: true,
   },
@@ -62,13 +63,12 @@ export const ONE_TIME: Record<OneTimeKey, {
   bonusTimelineDays?: number; // free timeline included with the purchase
 }> = {
   synastry: {
-    enabled: true, label: "Compatibility (Synastry)", price: "$19", cta: "Compare our charts",
-    blurb: "Your chart next to theirs, both included. Where you two click, where you'll clash, and how to move through it, plus how your timelines line up over the next year. Your first one includes a free month of your personal timeline.",
-    stripeLookupKey: "compat_v2", // $19 (the earlier $11.11 price was "compat_regular")
-    bonusTimelineDays: 30,
+    enabled: true, label: "Full Synastry", price: "$8.99", cta: "Get the full tea",
+    blurb: "One time per pair, saved for good. Both chart perspectives, the easy dynamics, the friction points, your strongest contacts and, when both birth times are known, the house overlays.",
+    stripeLookupKey: "synastry_full_899", // $8.99 for everyone (earlier prices: "compat_v2" $19, "compat_regular" $11.11)
   },
   question: { enabled: false, label: "Single question", price: "$9", blurb: "Pick one question from the menu and get your answer in minutes.", stripeLookupKey: "one_question" },
-  extra: { enabled: true, membersOnly: true, label: "Extra synastry reading", price: "$3.99", blurb: "One more synastry reading this month, beyond the 2 in your plan.", stripeLookupKey: "compat_extra" },
+  extra: { enabled: false, membersOnly: true, label: "Extra synastry reading", price: "$3.99", blurb: "One more synastry reading this month, beyond the 2 in your plan.", stripeLookupKey: "compat_extra" },
   // Sold as "Upcoming Transits", in a small dropdown under the Deep Dive
   yearahead: { enabled: true, label: "Upcoming Transits", price: "$7.77", cta: "Explore your transits", blurb: "Your next 12 months: every major transit peak date, grouped into themes and windows.", stripeLookupKey: "yearahead_v2" },
   // The long personalized report (angles, planets, aspects, houses, timeline). Stored as a "fullchart" reading.

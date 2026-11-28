@@ -7,6 +7,7 @@ import { claimFreeSynastry, BLACK_FRIDAY, claimFreeDeepDive, LAUNCH_DEEPDIVE } f
 import { writeNow } from "@/lib/pipeline";
 import { emilyPersonRow } from "@/lib/emily";
 import { isWho } from "@/lib/relationship";
+import { compareAccess, CLOSED_REASON, pairKey } from "@/lib/friendships";
 
 export const maxDuration = 300; // a free (promo) reading is written right after this responds
 
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
   const db = supabaseAdmin();
   const [price, { data: p }] = await Promise.all([
     ONE_TIME[product]?.enabled && process.env.STRIPE_SECRET_KEY ? currentOffer(product).then(o => (o ? priceIdForLookupKey(o.lookupKey) : undefined)) : Promise.resolve(undefined),
-    db.from("profiles").select("stripe_customer_id,birth_date,tier").eq("id", user.id).single(),
+    db.from("profiles").select("stripe_customer_id,birth_date,birth_time,latitude,longitude,timezone,tier").eq("id", user.id).single(),
   ]);
   if (!p?.birth_date) return NextResponse.json({ error: "Add your birth details first." }, { status: 400 });
 
@@ -49,7 +50,17 @@ export async function POST(req: Request) {
   // Usually made at sign-up already; if not, it's created while their details save
   const customerP = ensureCustomer(user, p.stripe_customer_id);
   customerP.catch(() => {}); // if we return early with an error below, a failure here isn't left unhandled
-  if (product === "synastry" && body.preset === "emily") {
+  if (product === "synastry" && typeof body.friend_account_id === "string" && body.friend_account_id) {
+    // Full Synastry with a friend on Vertex Point: their chart stays on their account, only while they allow it
+    const fid = body.friend_account_id;
+    const access = await compareAccess(user.id, fid);
+    if (!access.ok) return NextResponse.json({ error: CLOSED_REASON[access.reason] }, { status: 403 });
+    const { data: have } = await db.from("readings").select("id").eq("user_id", user.id).eq("friend_id", fid).neq("status", "failed").limit(1).maybeSingle();
+    if (have) return NextResponse.json({ url: `/friends/${fid}?reading=${have.id}` }); // one time per pair: already theirs
+    metadata.friend_id = fid;
+    metadata.relationship = isWho(body.relationship) ? body.relationship : "friend";
+    metadata.chart_key = pairKey(access.viewer, access.friend);
+  } else if (product === "synastry" && body.preset === "emily") {
     // "Run synastry with Emily": her details come from the server, never from the browser
     const row = emilyPersonRow();
     if (!row) return NextResponse.json({ error: "This isn't available right now." }, { status: 400 });
@@ -72,9 +83,19 @@ export async function POST(req: Request) {
     metadata.person_id = person.id;
   }
 
+  // One time per pair: if this account already has a Full Synastry for these two charts, open it instead of charging
+  if (product === "synastry" && metadata.person_id) {
+    const { data: person } = await db.from("people").select("birth_date,birth_time,latitude,longitude,timezone").eq("id", metadata.person_id).maybeSingle();
+    if (person) {
+      metadata.chart_key = pairKey(p, person);
+      const { data: have } = await db.from("readings").select("id,delivered_at").eq("user_id", user.id).eq("chart_key", metadata.chart_key).neq("status", "failed").limit(1).maybeSingle();
+      if (have) return NextResponse.json({ url: have.delivered_at ? `/reading/${have.id}` : "/dashboard" });
+    }
+  }
+
   // Black Friday: the account's first synastry reading is free, no checkout (already used it? carry on to Stripe)
   if (product === "synastry" && metadata.person_id) {
-    const readingId = await claimFreeSynastry(user.id, metadata.person_id);
+    const readingId = await claimFreeSynastry(user.id, metadata.person_id, metadata.chart_key);
     if (readingId) {
       after(() => writeNow([readingId]));
       return NextResponse.json({ url: `/dashboard?bought=${BLACK_FRIDAY.product}` });

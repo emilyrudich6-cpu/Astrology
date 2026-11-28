@@ -3,7 +3,7 @@
 // general note about the day's sky. Both are worked out for the viewer's local noon and cached for that local day.
 import { DateTime } from "luxon";
 import { natalChart, BirthData, NatalChart, moonPhase } from "./engine/natal";
-import { PLANETS, lonOf, signOf, fmtDeg, angDist } from "./engine/core";
+import { PLANETS, lonOf, signOf, fmtDeg, angDist, speedOf as speedOfPlanet } from "./engine/core";
 import { currentTransits, POINT_THEMES, HOUSE_THEMES } from "./engine/transits";
 import { askClaude, textOf } from "./claude";
 import { cached, store } from "./free-ai";
@@ -67,14 +67,17 @@ export function deepDiveThemes(body: string | null | undefined): string[] {
 }
 
 /** The personal card for this viewer today, or null (show the general note instead) */
-export async function personalToday(userId: string, birth: BirthData, day: Day, themes: string[] = []): Promise<{ card: TodayCard; chart: NatalChart } | null> {
+export async function personalToday(userId: string, birth: BirthData, day: Day, themes: string[] = []): Promise<{ card: TodayCard; chart: NatalChart; standout: { transiting: string; aspect: string; natal: string } } | null> {
   let chart: NatalChart;
   try { chart = natalChart(birth); } catch { return null; }
   const s = standoutTransit(chart, day);
   if (!s) return null;
   const title = `${s.transiting} in ${s.transitSign} ${VERB[s.aspect]} your ${s.natal}`;
+  const natalLon = s.natal === "North Node" ? chart.points.find(p => p.name === "North Node (true)")!.lon
+    : chart.planets.find(p => p.name === s.natal)?.lon ?? chart.angles?.find(x => x.name === s.natal)?.lon;
+  const until = natalLon != null ? activeUntil(s.transiting, natalLon, s.aspect, 2.5, day.noon) : null;
   const details = [s.transitPosition.replace(/'/g, "′"), `${ASPECT_WORD[s.aspect]} natal ${s.natal}`, `Orb ${fmtOrb(s.orb)}`, s.motion === "applying" ? "Building" : "Easing",
-    ...(s.natalHouse ? [`${ordinal(s.natalHouse)} house`] : [])];
+    ...(s.natalHouse ? [`${ordinal(s.natalHouse)} house`] : []), ...(until ? [`Active until ${dayLabel(until, day.tz)}`] : [])];
   // Same viewer, same day, same transit: same words all day
   const key = `today1:${userId}:${day.iso}:${s.transiting}:${s.aspect}:${s.natal}`;
   let raw = await cached(key);
@@ -88,7 +91,7 @@ export async function personalToday(userId: string, birth: BirthData, day: Day, 
     await store(key, raw);
   }
   const m = raw.match(/^THEME:\s*(.+?)\s{1,}(.+)$/s);
-  return { chart, card: { badge: s.transiting, title, text: (m ? m[2] : raw).trim(), details, fromReading: m ? m[1].trim() : undefined } };
+  return { chart, standout: { transiting: s.transiting, aspect: s.aspect, natal: s.natal }, card: { badge: s.transiting, title, text: (m ? m[2] : raw).trim(), details, fromReading: m ? m[1].trim() : undefined } };
 }
 
 function fallbackLine(s: { transiting: string; aspect: string; natal: string }) {
@@ -140,4 +143,59 @@ export function pairTodayLine(a: NatalChart, b: NatalChart, day: Day, nameB: str
     return `${x.transiting} touches your ${x.natal} and ${nameB}'s ${y.natal} today: ${tone}.`;
   }
   return null;
+}
+
+// ---------- More of Today: other active transits, the Moon, retrogrades ----------
+const ASPECT_ANGLE: Record<string, number> = { conjunction: 0, sextile: 60, square: 90, trine: 120, opposition: 180 };
+const dayLabel = (d: Date, tz: string) => DateTime.fromJSDate(d).setZone(tz).toFormat("LLL d");
+
+/** How long a transit stays within orb: it stays on Today until then */
+export function activeUntil(planet: string, natalLon: number, aspect: string, orbLimit: number, from: Date): Date | null {
+  const angle = ASPECT_ANGLE[aspect];
+  if (angle == null) return null;
+  for (let i = 1; i <= 400; i++) {
+    const d = new Date(from.getTime() + i * 864e5);
+    if (Math.abs(angDist(lonOf(planet as any, d), natalLon) - angle) > orbLimit) return new Date(d.getTime() - 864e5);
+  }
+  return null;
+}
+
+const SHORT: Record<string, Record<string, string>> = {
+  easy: { Sun: "You're easy to read today, in a good way.", Mercury: "Words come out right. Send the message.", Venus: "Charm is cheap today. Spend it.", Mars: "Energy with direction. Start the thing.", Jupiter: "Say yes to the small invitation.", Saturn: "Steady effort pays off quietly.", Uranus: "A small surprise works in your favor.", Neptune: "Trust the hunch, check the details.", Pluto: "Quiet power. You don't need to push." },
+  hard: { Sun: "Ego bruises easily today. Don't take the bait.", Mercury: "Read it twice before you hit send.", Venus: "Wants and budget may argue.", Mars: "Short fuse risk. Move your body first.", Jupiter: "Watch for overdoing it.", Saturn: "Something asks for patience. Give it a little.", Uranus: "Plans may wobble. Leave room.", Neptune: "Things are blurry. Don't sign anything vague.", Pluto: "Old feelings resurface. Notice, don't spiral." },
+};
+
+export function moreToday(chart: NatalChart, day: Day, standout: { transiting: string; aspect: string; natal: string } | null): TodayCard[] {
+  const cards: TodayCard[] = [];
+  const t = currentTransits(chart, day.noon);
+  const unreliable = new Set<string>(chart.birth.timeKnown ? [] : ["Moon", "Ascendant", "Midheaven"]);
+  const targets = Object.fromEntries([...chart.planets.map(p => [p.name, p.lon]), ...(chart.angles ?? []).map(a => [a.name, a.lon]), ["North Node", chart.points.find(p => p.name === "North Node (true)")!.lon]]) as Record<string, number>;
+  const seen = new Set(standout ? [standout.transiting] : []);
+  for (const a of t.aspectsToNatal as any[]) {
+    if (cards.length >= 2) break;
+    if (a.transiting === "Moon" || a.aspect === "quincunx" || a.orb > 2.5 || unreliable.has(a.natal) || seen.has(a.transiting) || targets[a.natal] == null) continue;
+    seen.add(a.transiting);
+    const until = activeUntil(a.transiting, targets[a.natal], a.aspect, 2.5, day.noon);
+    const sky = t.sky.find((s: any) => s.name === a.transiting)!;
+    cards.push({ badge: a.transiting, title: `${a.transiting} in ${signOf(sky.lon)} ${VERB[a.aspect]} your ${a.natal}`,
+      text: SHORT[["trine", "sextile"].includes(a.aspect) ? "easy" : "hard"][a.transiting] ?? "Worth noticing today.",
+      details: [`${ASPECT_WORD[a.aspect]} natal ${a.natal}`, `Orb ${fmtOrb(a.orb)}`, ...(until ? [`Active until ${dayLabel(until, day.tz)}`] : [])] });
+  }
+  // The Moon: phase and sign, plus a same-day conjunction to a natal planet when the birth time is known
+  const moon = t.sky.find((s: any) => s.name === "Moon")!;
+  const hit = chart.birth.timeKnown ? chart.planets.find(p => p.name !== "Moon" && angDist(p.lon, moon.lon) <= 3) : undefined;
+  cards.push({ badge: "The Moon", title: `${t.moonPhase.phase} in ${signOf(moon.lon)}`,
+    text: hit ? `The Moon crosses your ${hit.name} today: ${(POINT_THEMES[hit.name] ?? ["it"])[0]} is close to the surface.` : `${t.moonPhase.waxing ? "Building" : "Releasing"} energy, ${t.moonPhase.illumination}% lit. ${t.moonPhase.waxing ? "Add, start, reach out." : "Clear, finish, let go."}`,
+    details: [`Moon ${moon.position.replace(/'/g, "′")}`, `${t.moonPhase.illumination}% lit`] });
+  // Retrogrades in effect today, with when each turns direct
+  const retro = (["Mercury", "Venus", "Mars", "Jupiter", "Saturn"] as const).filter(p => speedOfPlanet(p, day.noon) < 0);
+  if (retro.length) {
+    const first = retro[0];
+    let direct: Date | null = null;
+    for (let i = 1; i <= 160 && !direct; i++) { const d = new Date(day.noon.getTime() + i * 864e5); if (speedOfPlanet(first, d) >= 0) direct = d; }
+    cards.push({ badge: "Retrograde", title: retro.length === 1 ? `${first} is retrograde` : `${retro.join(", ")} are retrograde`,
+      text: first === "Mercury" ? "Revisit, re-read, reconnect. New launches can wait a beat." : first === "Venus" ? "Old flames and old tastes come back for review." : first === "Mars" ? "Redirect energy instead of forcing it." : "A slower season for this part of life: review before you push.",
+      details: [direct ? `${first} turns direct ${dayLabel(direct, day.tz)}` : `${first} retrograde`] });
+  }
+  return cards;
 }

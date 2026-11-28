@@ -68,6 +68,14 @@ export default async function Home() {
         <div className="plan-card">
           <h3>Readings</h3>
           <ul className="plan-rows">
+            <li>
+              <div className="plan-main">
+                <p className="plan-name">First Connection</p>
+                <p className="plan-blurb">Compare two charts and reveal one real connection: the aspect, its exact orb and what it means. No account needed.</p>
+              </div>
+              <p className="plan-price">Free</p>
+              <Link className="btn small" href="/synastry#first">Reveal my first connection</Link>
+            </li>
             {ONE_TIME_OFFERS.map(o => o.key === "yearahead" ? (
               <li key={o.key} className="transit-row">
                 <details className="transit-drop">

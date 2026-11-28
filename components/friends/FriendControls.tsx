@@ -69,8 +69,8 @@ export function RemoveFriend({ friendId, name }: { friendId: string; name: strin
   );
 }
 
-/** Both charts are already saved, so the relationship question comes first, then the reading is created */
-export function FriendCompare({ friendId, label = "Open our synastry reading" }: { friendId: string; label?: string }) {
+/** Full Synastry with a friend: the relationship question, then checkout ($8.99, one time per pair) */
+export function FriendFullSynastry({ friendId, label }: { friendId: string; label: string }) {
   const [who, setWho] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -78,13 +78,14 @@ export function FriendCompare({ friendId, label = "Open our synastry reading" }:
     <div className="who-wrap">
       <WhoIsThis value={who} onChange={v => { setWho(v); setErr(""); }} disabled={busy} />
       {err && <p className="error" role="alert">{err}</p>}
-      <button type="button" className="btn primary" disabled={busy} onClick={async () => {
+      <button type="button" className="btn brass primary" disabled={busy} onClick={async () => {
         if (!who) { setErr("Choose who this is to you."); return; }
         setBusy(true);
-        const j = await post({ action: "synastry", friendId, relationship: who });
+        const r = await fetch("/api/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ product: "synastry", friend_account_id: friendId, relationship: who }) }).catch(() => null);
+        const j = r ? await r.json().catch(() => ({})) : {};
         if (j.url) { location.href = j.url; return; }
-        setBusy(false); setErr(j.error ?? "That didn't start. Try again.");
-      }}>{busy ? "Starting…" : label}</button>
+        setBusy(false); setErr(j.error ?? "Checkout didn't open. Try again.");
+      }}>{busy ? (label.endsWith("Free") ? "Starting your reading…" : "Opening secure checkout…") : label}</button>
     </div>
   );
 }

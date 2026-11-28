@@ -2,7 +2,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { currentUser, supabaseAdmin } from "@/lib/supabase";
 import { birthFromRow } from "@/lib/pipeline";
-import { localDay, personalToday, generalToday, deepDiveThemes } from "@/lib/today";
+import { localDay, personalToday, generalToday, deepDiveThemes, moreToday } from "@/lib/today";
+import { monthThemes, AREA } from "@/lib/month-ahead";
+import { isSubscriber } from "@/lib/friendships";
 import ChartWheel from "@/components/ChartWheel";
 import TodayCard from "@/components/TodayCard";
 
@@ -25,6 +27,10 @@ export default async function Today() {
     personal = await personalToday(user.id, birthFromRow(profile), day, deepDiveThemes(dd?.body)).catch(() => null);
   }
   const general = await generalToday(day);
+  // The rest of today in the viewer's own chart, and the Month Ahead theme today's standout belongs to (members)
+  const more = personal ? moreToday(personal.chart, day, personal.standout) : [];
+  const member = isSubscriber(profile?.tier);
+  const theme = personal && member ? monthThemes(birthFromRow(profile)).find(t => t.area === AREA[personal!.standout.natal]) : undefined;
   const name = profile?.name?.trim() || null;
   const c = personal?.chart;
   const big = c ? [c.bigThree.sun && `${signOnly(c.bigThree.sun)} Sun`, c.birth.timeKnown && `${signOnly(c.bigThree.moon)} Moon`, signOnly(c.bigThree.ascendant ?? "") && `${signOnly(c.bigThree.ascendant!)} Rising`].filter(Boolean) : [];
@@ -50,6 +56,8 @@ export default async function Today() {
         )}
 
         {personal ? <TodayCard card={personal.card} /> : <TodayCard card={general} />}
+        {theme && <p className="today-theme">Part of your Month Ahead: <a href="/dashboard#month-ahead">{theme.area}</a></p>}
+        {more.map(c => <TodayCard key={c.badge + c.title} card={c} />)}
         {personal && <TodayCard card={general} kicker="For everyone" />}
 
         <div className="today-foot">

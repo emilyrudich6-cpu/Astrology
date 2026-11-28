@@ -3,20 +3,22 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { currentUser, supabaseAdmin } from "@/lib/supabase";
 import { birthFromRow } from "@/lib/pipeline";
-import { areFriends, compareAccess, CLOSED_REASON, canSeeTodayOf, listFriends } from "@/lib/friendships";
-import { FEATURES } from "@/lib/features";
-import { TIERS } from "@/lib/config";
-import { localDay, personalToday } from "@/lib/today";
+import { areFriends, compareAccess, CLOSED_REASON, canSeeTodayOf, listFriends, isSubscriber } from "@/lib/friendships";
+import { TIERS, ONE_TIME } from "@/lib/config";
+import { natalChart } from "@/lib/engine/natal";
+import { localDay, personalToday, pairTodayLine } from "@/lib/today";
+import { getAlong, destinyConnections } from "@/lib/destiny";
 import AutoRefresh from "@/components/AutoRefresh";
 import TodayCard from "@/components/TodayCard";
-import { FriendCompare, PermissionToggle, RemoveFriend } from "@/components/friends/FriendControls";
+import DestinyTabs from "@/components/DestinyTabs";
+import { FriendFullSynastry, PermissionToggle, RemoveFriend } from "@/components/friends/FriendControls";
 
 export const metadata: Metadata = { title: "Friend · Vertex Point", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 const REL: Record<string, string> = { friend: "as friends", partner: "as partners", family: "as family" };
 
-/** One friend: what you allow them, your synastry readings together (re-checked on every visit), and the start button */
+/** One friend. Nothing about their chart shows until they opt in; access is re-checked on every visit and old link. */
 export default async function FriendPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ reading?: string }> }) {
   const { id } = await params;
   const { reading: started } = await searchParams;
@@ -30,18 +32,25 @@ export default async function FriendPage({ params, searchParams }: { params: Pro
   );
   const db = supabaseAdmin();
   const f = (await listFriends(user.id)).find(x => x.id === id)!;
-  const access = await compareAccess(user.id, id);
+  const access = await compareAccess(user.id, id); // friendship + their permission + both charts
+  const member = access.ok && isSubscriber(access.viewer.tier);
+  const me = access.ok ? { name: "You", birth: birthFromRow(access.viewer) } : null;
+  const them = access.ok ? { name: f.name, birth: birthFromRow(access.friend) } : null;
+  const along = member && me && them ? getAlong(me, them) : null;
+  const destiny = member && me && them ? destinyConnections(me, them) : null;
   const { data: readings } = access.ok
-    ? await db.from("readings").select("id,relationship,status,delivered_at,created_at").eq("user_id", user.id).eq("friend_id", id).neq("status", "failed").order("created_at", { ascending: false })
+    ? await db.from("readings").select("id,relationship,status,delivered_at").eq("user_id", user.id).eq("friend_id", id).neq("status", "failed").order("created_at", { ascending: false })
     : { data: [] as any[] };
   const writing = (readings ?? []).some(r => !r.delivered_at);
 
-  // Later release: their Today card, only while they share it with you
-  let theirDay: Awaited<ReturnType<typeof personalToday>> = null;
-  if (FEATURES.friendToday && (await canSeeTodayOf(user.id, id))) {
-    const { data: fp } = await db.from("profiles").select("*").eq("id", id).maybeSingle();
-    if (fp?.birth_date) theirDay = await personalToday(id, birthFromRow(fp), localDay(fp.timezone)).catch(() => null);
+  // Friend Weather: only while they share their day with you, and only for members
+  let weather: Awaited<ReturnType<typeof personalToday>> = null, why: string | null = null;
+  if (member && access.ok && (await canSeeTodayOf(user.id, id))) {
+    weather = await personalToday(id, birthFromRow(access.friend), localDay(access.friend.timezone)).catch(() => null);
+    // "Why today?" only when a verified current transit touches both charts
+    why = pairTodayLine(natalChart(birthFromRow(access.viewer)), natalChart(birthFromRow(access.friend)), localDay(access.viewer.timezone), f.name);
   }
+  const fullLabel = `${ONE_TIME.synastry.cta} · ${ONE_TIME.synastry.price}`; // same price for everyone
 
   return (
     <section className="narrow friends-page" style={{ padding: "32px 22px 90px", maxWidth: 620 }}>
@@ -49,38 +58,55 @@ export default async function FriendPage({ params, searchParams }: { params: Pro
       <p className="friends-kicker">✦ Friend</p>
       <h1>You + {f.name}</h1>
 
-      {access.ok ? (
-        <>
-          {(readings ?? []).length > 0 && (
-            <ul className="friend-readings">
-              {readings!.map(r => (
-                <li key={r.id}>{r.delivered_at
-                  ? <Link href={`/reading/${r.id}`}>Your synastry {REL[r.relationship ?? ""] ?? ""} →</Link>
-                  : <span>Your synastry {REL[r.relationship ?? ""] ?? ""} is being written{r.id === started ? " now" : ""}…</span>}</li>
-              ))}
-            </ul>
-          )}
-          <h2 className="sub-h">{(readings ?? []).length ? "Read it another way" : "Open your synastry reading"}</h2>
-          <p className="hint">Included with {TIERS.deep.label}: it doesn&apos;t use your monthly readings. {f.name}&apos;s birth details stay private; you&apos;ll see the reading and the connections between your charts.</p>
-          <FriendCompare friendId={id} />
-          {writing && <AutoRefresh seconds={8} />}
-        </>
+      {!access.ok ? (
+        <p className="notice">{access.reason === "no_permission" ? `${f.name} hasn't opted in to chart comparison with you yet. Their comparisons and Friend Weather appear here once they do.` : CLOSED_REASON[access.reason]}</p>
       ) : (
-        <p className="notice">{access.reason === "no_permission" ? `${f.name} hasn't turned on chart comparison with you yet.`
-          : access.reason === "not_subscribed" ? <>Synastry with friends is included with <Link href="/dashboard?plan=deep">{TIERS.deep.label}</Link>. {f.name} only needs a free account.</>
-          : CLOSED_REASON[access.reason]}</p>
-      )}
-
-      {theirDay && (
         <>
-          <h2 className="sub-h">{f.name}&apos;s day</h2>
-          <TodayCard card={{ ...theirDay.card, title: theirDay.card.title.replace(/\byour\b/, "their"), fromReading: undefined }} kicker={`Shared by ${f.name}`} />
+          {weather && (
+            <div className="friend-weather">
+              <h2 className="sub-h">Friend Weather</h2>
+              <TodayCard card={{ ...weather.card, title: weather.card.title.replace(/\byour\b/, "their"), fromReading: undefined }} kicker={`${f.name}'s day`} />
+              {why && <details className="why-today"><summary>Why today?</summary><p>{why}</p><p className="hint"><a href="#get-along">See how your charts connect</a></p></details>}
+            </div>
+          )}
+
+          <div id="get-along">
+            <h2 className="sub-h">Do we get along?</h2>
+            {along ? (
+              <div className="along">
+                {along.standout && <div className="along-block"><h3>What stands out</h3><p><strong>{along.standout.title}</strong> <span className="hint">orb {along.standout.orbText}</span></p><p>{along.standout.line}</p></div>}
+                <div className="along-block"><h3>Where you click</h3>{along.click.length ? along.click.map(c => <p key={c.you + c.them}><strong>Your {c.you} {c.aspect} their {c.them}</strong> <span className="hint">orb {c.orbText}</span><br />{c.line}</p>) : <p className="hint">No close easy contacts. You click in quieter ways.</p>}</div>
+                <div className="along-block"><h3>Where you clash</h3>{along.clash.length ? along.clash.map(c => <p key={c.you + c.them}><strong>Your {c.you} {c.aspect} their {c.them}</strong> <span className="hint">orb {c.orbText}</span><br />{c.line}</p>) : <p className="hint">No close friction contacts. Lucky you two.</p>}</div>
+                {along.approximate && <p className="hint">One birth time is missing, so only contacts that hold all day are shown.</p>}
+              </div>
+            ) : (
+              <p className="hint">The short reading, Destiny Connections and Friend Weather are part of <Link href="/dashboard?plan=deep">{TIERS.deep.label}, {TIERS.deep.price.replace(" / ", "/")}</Link>. {f.name} only needs a free account.</p>
+            )}
+          </div>
+
+          <div className="full-upgrade">
+            <h2 className="sub-h">Full Synastry</h2>
+            {(readings ?? []).length > 0 ? (
+              <ul className="friend-readings">{readings!.map(r => (
+                <li key={r.id}>{r.delivered_at ? <Link href={`/reading/${r.id}`}>Open your Full Synastry {REL[r.relationship ?? ""] ?? ""} →</Link>
+                  : <span>Your Full Synastry is being written{r.id === started ? " now" : ""}…</span>}</li>
+              ))}</ul>
+            ) : (
+              <>
+                <p className="hint">{ONE_TIME.synastry.blurb} {f.name}&apos;s birth details stay private.</p>
+                <FriendFullSynastry friendId={id} label={fullLabel} />
+              </>
+            )}
+            {writing && <AutoRefresh seconds={8} />}
+          </div>
+
+          {destiny && <DestinyTabs name={f.name} mine={destiny.mine} theirs={destiny.theirs} vertexNeedsTime={destiny.vertexNeedsTime} />}
         </>
       )}
 
       <h2 className="sub-h">What {f.name} can see</h2>
-      <PermissionToggle friendId={id} field="compare_allowed" initial={f.iAllowCompare} label={`Let ${f.name} compare charts with me`} hint="(you can turn this off any time; their readings with you close right away)" />
-      {FEATURES.friendToday && <PermissionToggle friendId={id} field="share_today" initial={f.iShareToday} label={`Share my Today card with ${f.name}`} />}
+      <PermissionToggle friendId={id} field="compare_allowed" initial={f.iAllowCompare} label={`Let ${f.name} compare charts with me`} hint="(turn it off any time; comparisons with you close right away)" />
+      <PermissionToggle friendId={id} field="share_today" initial={f.iShareToday} label={`Share my day with ${f.name} (Friend Weather)`} />
       <p style={{ marginTop: 24 }}><RemoveFriend friendId={id} name={f.name} /></p>
       <p className="hint"><em>For entertainment and self-reflection.</em></p>
     </section>
