@@ -7,7 +7,7 @@ import { TIERS } from "@/lib/config";
 import OfferSummary from "@/components/OfferSummary";
 import StripePreconnect from "@/components/StripePreconnect";
 import BirthForm from "@/components/BirthForm";
-import { BuyButton } from "@/components/BillingButtons";
+import { BuyButton, CompareStart } from "@/components/BillingButtons";
 import { emilyReady, EMILY_NAME } from "@/lib/emily";
 import { freeSynastryAvailable, BLACK_FRIDAY, freeDeepDiveAvailable, LAUNCH_DEEPDIVE } from "@/lib/promo";
 
@@ -66,21 +66,21 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
             <div className="buy-pair">
               <h2 style={{ fontSize: "var(--step-1)" }}>You + {EMILY_NAME}</h2>
               <p className="hint">{profile.name || "You"}: from your saved birth details. {EMILY_NAME}: already in, chart ready.</p>
-              <BuyButton product="synastry" preset="emily" label={cta} />
+              <CompareStart preset="emily" label={cta} />
               <p className="hint"><Link href="/buy/synastry">Compare with someone else instead</Link></p>
             </div>
           ) : friend ? (
             <div className="buy-pair">
               <h2 style={{ fontSize: "var(--step-1)" }}>{profile.name || "You"} and {friend.name}</h2>
               <p className="hint">{friend.name}: born {friend.birth_date}{friend.birth_time ? ` at ${friend.birth_time}` : ", birth time unknown"}{friend.birth_place ? `, ${friend.birth_place}` : ""}. From your Saved Friends.</p>
-              <BuyButton product="synastry" friendId={friend.id} label={cta} />
+              <CompareStart friendId={friend.id} label={cta} />
               <p className="hint"><Link href="/buy/synastry">Compare with someone else instead</Link></p>
             </div>
           ) : (
             <>
               {friendId && <div className="notice">We couldn't find that saved friend, so enter their details below.</div>}
               <h2 style={{ fontSize: "var(--step-1)" }}>Their birth details</h2>
-              <BirthForm endpoint="/api/buy" extra={{ product: "synastry" }} withRelationship submitLabel={cta} />
+              <BirthForm endpoint="/api/buy" extra={{ product: "synastry" }} askWho nameLabel="Their name" submitLabel={cta} />
             </>
           )}
         </>

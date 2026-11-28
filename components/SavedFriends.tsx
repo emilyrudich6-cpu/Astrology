@@ -2,6 +2,7 @@
 // Saved Friends: add, edit and remove private birth profiles, see both Big Threes side by side, and open the
 // existing synastry flow with both people filled in. Deep Dive uses its monthly readings; everyone else checks out.
 import { useState } from "react";
+import WhoIsThis from "./WhoIsThis";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BirthForm from "./BirthForm";
@@ -22,20 +23,23 @@ export default function SavedFriends({ friends, me, myName, max, plan, price }: 
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
+  const [asking, setAsking] = useState<string | null>(null); // "Who is this to you?" is showing for this friend
+  const [who, setWho] = useState<string | null>(null);
   const router = useRouter();
 
   async function buyExtra(id: string) {
     setMsg("Opening secure checkout…");
-    const r = await fetch("/api/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ product: "extra", person_id: id }) }).catch(() => null);
+    const r = await fetch("/api/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ product: "extra", person_id: id, relationship: who }) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     if (j.url) { location.href = j.url; return; }
     setBusy(null); setMsg(j.error ?? "Checkout didn't open. Try again.");
   }
   // Deep Dive: one of this month's included readings, or an extra one at the member price
   async function compareIncluded(f: Friend) {
+    if (!who) { setMsg("Choose who this is to you."); return; }
     setBusy(f.id); setMsg("");
     if (plan!.remaining <= 0) return buyExtra(f.id);
-    const r = await fetch("/api/people/read", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: f.id }) }).catch(() => null);
+    const r = await fetch("/api/people/read", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: f.id, relationship: who }) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     if (j.needsExtra) return buyExtra(f.id);
     setBusy(null);
@@ -79,11 +83,17 @@ export default function SavedFriends({ friends, me, myName, max, plan, price }: 
           {(Array.isArray(f.big3.moon) || Array.isArray(me.moon)) && <p className="hint">The Moon changed sign that day, so without a birth time it could be either.</p>}
           <div className="friend-actions">
             {plan
-              ? <button type="button" className="btn primary" disabled={busy === f.id} onClick={() => compareIncluded(f)}>{busy === f.id ? "Starting…" : plan.remaining > 0 ? "Compare charts" : `Compare charts, ${plan.extraPrice}`}</button>
+              ? asking !== f.id && <button type="button" className="btn primary" onClick={() => { setAsking(f.id); setWho(null); setMsg(""); }}>{plan.remaining > 0 ? "Compare charts" : `Compare charts, ${plan.extraPrice}`}</button>
               : <Link className="btn primary" href={`/buy/synastry?friend=${f.id}`}>Compare charts</Link>}
             <button type="button" className="linklike" onClick={() => { setEditing(f.id); setAdding(false); }}>Edit</button>
             <button type="button" className="linklike" disabled={busy === f.id} onClick={() => remove(f)} aria-label={`Remove ${f.name}`}>Remove</button>
           </div>
+          {plan && asking === f.id && (
+            <div className="who-wrap">
+              <WhoIsThis value={who} onChange={v => { setWho(v); setMsg(""); }} disabled={busy === f.id} />
+              <button type="button" className="btn primary" disabled={busy === f.id} onClick={() => compareIncluded(f)}>{busy === f.id ? "Starting…" : plan.remaining > 0 ? "Start our reading" : `Start our reading, ${plan.extraPrice}`}</button>
+            </div>
+          )}
           {!plan && <p className="hint">Compare charts opens the Compatibility (Synastry) Reading for you two, {price}.</p>}
         </div>
       ))}

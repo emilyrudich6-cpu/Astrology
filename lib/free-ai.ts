@@ -26,7 +26,7 @@ async function store(key: string, value: string) {
 }
 
 /** true if this visitor may generate another interpretation today */
-async function allow(ip: string): Promise<boolean> {
+export async function allow(ip: string): Promise<boolean> {
   const ipHash = sha(ip + (process.env.CRON_SECRET ?? "vp")).slice(0, 32);
   const day = new Date().toISOString().slice(0, 10);
   if (!dbReady()) {
@@ -98,6 +98,21 @@ export async function topicText(birthKey: string, c: NatalChart, topic: "love" |
     `Write one short insight (90 to 120 words, one or two paragraphs) about ${TOPIC_BRIEF[topic]} for this chart. Name the specific placements you draw on.${sample ? ` End with one sentence that points to this upcoming date from their timeline: ${sample}.` : ""}
 Uncertain placements: ${uncertain.length ? uncertain.join(", ") : "none"}.
 CHART: ${JSON.stringify(slim(c))}`, 900);
+  await store(key, text);
+  return { text };
+}
+
+/** The short written part of the founder preview on /synastry, cached per visitor chart and relationship */
+export async function founderText(cacheKey: string, data: unknown, tone: string, ip: string): Promise<FreeResult> {
+  const key = "founder1:" + sha(cacheKey);
+  const hit = await cached(key);
+  if (hit && hit.trim()) return { text: hit };
+  if (!process.env.ANTHROPIC_API_KEY) return { error: "unavailable" };
+  if (!(await allow(ip))) return { error: "limit" };
+  const text = await write(
+    `Write a short synastry preview (110 to 150 words, two short paragraphs) between the visitor and "the founder" of ${BRAND.name}. Address the visitor as "you" and call the other person "the founder" (never a name; if a pronoun is needed, use "they"). ${tone}
+Use only the placements and connections given; name two or three of the closest ones. End with one sentence on what a full reading would explore next.
+DATA: ${JSON.stringify(data)}`, 700);
   await store(key, text);
   return { text };
 }

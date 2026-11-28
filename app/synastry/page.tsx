@@ -9,6 +9,8 @@ import { FEATURES } from "@/lib/features";
 import { currentUser } from "@/lib/supabase";
 import { getInviteCode, inviteLink, inviteStatus } from "@/lib/referrals";
 import { blackFridayLive, BLACK_FRIDAY } from "@/lib/promo";
+import { emilyReady } from "@/lib/emily";
+import FounderCompare from "@/components/FounderCompare";
 
 export const metadata: Metadata = {
   title: "Synastry Reading · Vertex Point",
@@ -83,6 +85,14 @@ export default function TwoOfYou() {
           <p className="hint"><a href="#example">Read the full example reading ↓</a></p>
         </div>
       </section>
+
+      {emilyReady() && (
+        <section className="narrow duo-founder" id="founder">
+          <h2>Or compare your chart with mine</h2>
+          <p className="support">I already put my chart in. Enter only your own birth details and see how we line up. Free, no account needed. My birth details stay private.</p>
+          <FounderCompare fullCta={free ? "Compare with someone in your life · Free" : `Compare with someone in your life · ${offer.price}`} />
+        </section>
+      )}
 
       <section className="narrow duo-example" id="example">
         <p className="duo-label">Example reading. Mara and Theo are fictional, and so are their birth details.</p>

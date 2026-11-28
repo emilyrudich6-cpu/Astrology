@@ -7,6 +7,7 @@ import { synastry, timelinesTogether, skyEvents, natalTargets } from "./engine/t
 import { progressedStations, upcomingRetrogrades, fmtOrb, ordinal } from "./engine/extras";
 import { writeJSON, str, strArr, obj, arr } from "./ai-json";
 import { BRAND } from "./config";
+import { toneFor } from "./relationship";
 
 const DAY = 86400000;
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY);
@@ -228,7 +229,7 @@ export async function synastryDocReading(me: BirthData, them: BirthData, relatio
   // With an unknown birth time the Big Three summary could include a Moon or Rising that isn't certain, so it's left out
   const brief = (c: NatalChart) => ({ ...(c.birth.timeKnown ? { bigThree: c.bigThree } : { birthTimeUnknown: true }), planets: c.planets.map(p => ({ name: p.name, position: p.position, house: p.house, retrograde: p.retrograde })), angles: c.angles?.map(x => ({ name: x.name, position: x.position })), warnings: c.warnings });
   const text = await writeJSON<SynastryText>(SYSTEM,
-    `Write the synastry reading for ${a.name} (the member) and ${b.name}. Relationship: ${relationship}. "aInB" rows are ${a.name}'s planets in ${b.name}'s houses ('feel' is how it feels to ${b.name}); "bInA" rows are ${b.name}'s planets in ${a.name}'s houses ('feel' is how it feels to ${a.name}). Today is ${shown.header.prepared}.${limited ? " One birth time is unknown, so this is a shorter comparison: keep every text brief, use only the placements and rows given, and never mention a Rising sign, houses or any planet that isn't listed for that person." : ""}`,
+    `Write the synastry reading for ${a.name} (the member) and ${b.name}. Relationship: ${relationship}. ${toneFor(relationship)} Use wording and examples that fit this relationship throughout. "aInB" rows are ${a.name}'s planets in ${b.name}'s houses ('feel' is how it feels to ${b.name}); "bInA" rows are ${b.name}'s planets in ${a.name}'s houses ('feel' is how it feels to ${a.name}). Today is ${shown.header.prepared}.${limited ? " One birth time is unknown, so this is a shorter comparison: keep every text brief, use only the placements and rows given, and never mention a Rising sign, houses or any planet that isn't listed for that person." : ""}`,
     { relationship, [a.name]: brief(a), [b.name]: brief(b), aInB: shown.aInB, bInA: shown.bInA, aspectRows: shown.aspects,
       natalRetrogrades: shown.retro, keyDateCandidates: shown.keyDates },
     schema, limited ? 6000 : 9000,

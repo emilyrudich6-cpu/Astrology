@@ -1,0 +1,52 @@
+"use client";
+// "Compare with mine" on /synastry: no account needed. The visitor enters only their own birth details, answers
+// "Who is this to you?", and sees a short preview. The founder's chart comes from the server and stays private.
+import { useState } from "react";
+import Link from "next/link";
+import BirthForm from "./BirthForm";
+import ChartWheel from "./ChartWheel";
+
+type Profile = { name: string; born: string; sun: string; moon: string; rising: string; venus: string; mars: string };
+type Wheel = { planets: { name: string; lon: number; retrograde: boolean }[]; cusps: number[] | null; asc: number | null };
+type Preview = { relationship: string; you: Profile; founder: Profile; note: string[]; wheels: Wheel[]; aspects: { id: string; aspect: string; orb: string }[]; text: string };
+
+const ROWS: [string, keyof Profile][] = [["Sun", "sun"], ["Moon", "moon"], ["Rising", "rising"], ["Venus", "venus"], ["Mars", "mars"]];
+const KIND: Record<string, string> = { friend: "as friends", partner: "as partners", family: "as family" };
+
+export default function FounderCompare({ fullCta }: { fullCta: string }) {
+  const [open, setOpen] = useState(false);
+  const [res, setRes] = useState<Preview | null>(null);
+  if (!open) return <button type="button" className="btn brass primary" onClick={() => setOpen(true)}>Compare with mine</button>;
+  if (!res) return (
+    <div className="founder-form">
+      <h3>Your birth details</h3>
+      <BirthForm endpoint="/api/free/founder" askWho submitLabel="Compare with mine" onResult={j => setRes(j as Preview)} />
+    </div>
+  );
+  return (
+    <div className="founder-result" aria-live="polite">
+      <h3>You + the founder <span className="hint">{KIND[res.relationship]}</span></h3>
+      <div className="duo-wheels" aria-hidden="true">
+        <div className="w1"><ChartWheel label="Your chart" planets={res.wheels[0].planets} cusps={res.wheels[0].cusps} asc={res.wheels[0].asc} /></div>
+        <div className="w2"><ChartWheel label="The founder's chart" planets={res.wheels[1].planets} cusps={res.wheels[1].cusps} asc={res.wheels[1].asc} /></div>
+      </div>
+      <table className="data">
+        <thead><tr><th></th><th>You</th><th>The founder</th></tr></thead>
+        <tbody>{ROWS.map(([label, k]) => <tr key={k}><th scope="row">{label}</th><td>{res.you[k]}</td><td>{res.founder[k]}</td></tr>)}</tbody>
+      </table>
+      {res.text && res.text.split(/\n\s*\n/).map((p, i) => <p key={i}>{p}</p>)}
+      {res.aspects.length > 0 && (
+        <>
+          <h4>Your closest connections</h4>
+          <ul className="founder-aspects">{res.aspects.map(x => <li key={x.id}>{x.aspect.replace(`${res.you.name}'s`, "Your")} <span className="hint">orb {x.orb}</span></li>)}</ul>
+        </>
+      )}
+      {res.note.map((n, i) => <p key={i} className="hint">{n}</p>)}
+      <p className="hint">A preview, for entertainment and self-reflection. The founder's birth details stay private.</p>
+      <div className="duo-cta">
+        <Link className="btn brass primary" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{fullCta}</Link>
+        <p className="hint"><button type="button" className="linklike" onClick={() => setRes(null)}>Change my answer</button></p>
+      </div>
+    </div>
+  );
+}

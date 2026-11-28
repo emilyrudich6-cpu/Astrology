@@ -43,3 +43,10 @@ export function isEmily(p: { birth_date?: string | null; birth_time?: string | n
   return !!b && p.birth_date === b.date && (p.birth_time ?? null) === (b.time ?? null)
     && Math.abs((p.latitude ?? 999) - b.latitude) < 1e-6 && Math.abs((p.longitude ?? 999) - b.longitude) < 1e-6;
 }
+
+/** The founder preview on /synastry keeps her name private too: she appears as "the founder" */
+export const FOUNDER_NAME = "the founder";
+export function founderBirth(): BirthData | null {
+  const b = emilyBirth();
+  return b ? { name: FOUNDER_NAME, ...b } : null;
+}
