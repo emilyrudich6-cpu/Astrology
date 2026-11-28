@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { NatalChart, BirthData } from "@/lib/engine/natal";
 import { monthAhead } from "@/lib/month-ahead";
 import { ONE_TIME, TIERS } from "@/lib/config";
+import { LAUNCH_DEEPDIVE } from "@/lib/promo";
 
 const ord = (n: number) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
 const PLANETS = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"];
@@ -43,7 +44,7 @@ export default function DeepDiveTeaser({ chart, birth, uncertain = [], canBuy }:
       {facts.length > 0 && (
         <p className="teaser-cta">
           {canBuy
-            ? <Link className="btn" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>{ONE_TIME.deepdive.cta} · {ONE_TIME.deepdive.price}</Link>
+            ? <Link className="btn" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>{LAUNCH_DEEPDIVE.on ? `${LAUNCH_DEEPDIVE.cta} · Free` : `${ONE_TIME.deepdive.cta} · ${ONE_TIME.deepdive.price}`}</Link>
             : <span className="hint">The Natal Chart Deep Dive is coming soon.</span>}
           <Link href="/deep-dive">See an example</Link>
         </p>

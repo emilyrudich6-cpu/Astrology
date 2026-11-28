@@ -31,7 +31,7 @@ import { currentUser, supabaseAdmin, isAdmin } from "@/lib/supabase";
 import { natalChart } from "@/lib/engine/natal";
 import { birthFromRow } from "@/lib/pipeline";
 import { TIERS, Tier, QUESTION_MENU, ONE_TIME, AUDIO_DELIVERY_NOTE } from "@/lib/config";
-import { BLACK_FRIDAY, LAUNCH_DEEPDIVE } from "@/lib/promo";
+import { BLACK_FRIDAY, LAUNCH_DEEPDIVE, freeDeepDiveAvailable } from "@/lib/promo";
 
 export const dynamic = "force-dynamic";
 
@@ -92,6 +92,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const can = await availability(); // a buy button shows only when Stripe charges exactly the price shown
   const hasTransits = (readings ?? []).some(r => r.kind === "yearahead" && r.status !== "failed");
   const hasDeepDive = (readings ?? []).some(r => r.kind === "fullchart" && r.status !== "failed");
+  const freeDD = !hasDeepDive && (await freeDeepDiveAvailable(user.id));
   const monthly = TIERS.deep.price.replace(" / ", "/");
   const hasFullChart = (readings ?? []).some(r => r.kind === "fullchart" && r.status !== "failed");
 
@@ -182,7 +183,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <h3>{ONE_TIME.deepdive.label}</h3>
             <p className="hint">{ONE_TIME.deepdive.blurb}</p>
             {can.deepdive
-              ? <BuyButton product="deepdive" label={`${ONE_TIME.deepdive.cta} · ${ONE_TIME.deepdive.price}`} />
+              ? <BuyButton product="deepdive" label={freeDD ? `${LAUNCH_DEEPDIVE.cta} · Free` : `${ONE_TIME.deepdive.cta} · ${ONE_TIME.deepdive.price}`} />
               : <p className="hint">Coming soon.</p>}
           </section>
         )}
