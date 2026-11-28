@@ -670,3 +670,8 @@ details.dash-fold > summary { padding: 16px 0; min-height: 48px; }
 .sn-save-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .keep-handy { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .keep-handy-tip { flex-basis: 100%; }
+
+/* Black Friday offer, shown above the header while it runs (lib/promo.ts) */
+.promo-bar { margin: 0; padding: 9px 16px; text-align: center; font-size: var(--step--1); line-height: 1.4; background: var(--ink-2); border-bottom: 1px solid var(--line); color: var(--paper); }
+.promo-bar strong { color: var(--rose); font-weight: 600; }
+.promo-bar a { color: var(--orchid); white-space: nowrap; }

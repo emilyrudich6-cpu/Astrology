@@ -8,6 +8,7 @@ import InviteCard from "@/components/InviteCard";
 import { FEATURES } from "@/lib/features";
 import { currentUser } from "@/lib/supabase";
 import { getInviteCode, inviteLink, inviteStatus } from "@/lib/referrals";
+import { blackFridayLive, BLACK_FRIDAY } from "@/lib/promo";
 
 export const metadata: Metadata = {
   title: "Synastry Reading · Vertex Point",
@@ -55,6 +56,8 @@ export default function TwoOfYou() {
       planets={c.planets.map(p => ({ name: p.name, lon: p.lon, retrograde: p.retrograde }))} aspects={[]} />
   );
   const offer = ONE_TIME.synastry;
+  const free = blackFridayLive();
+  const ctaLabel = free ? "Compare our charts · Free for Black Friday" : `Compare our charts · ${offer.price}`;
   return (
     <div className="duo">
       <section className="narrow duo-hero">
@@ -74,8 +77,9 @@ export default function TwoOfYou() {
         </nav>
         <div className="duo-cta">
           <p className="duo-offer">Their timelines line up <strong>mid-November 2026 to mid-January 2027</strong> and again in <strong>late June to July 2027</strong>. Yours shows the dates for the two of you.</p>
-          <Link className="btn brass primary" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>Compare our charts · {offer.price}</Link>
-          <p className="hint">A single payment. Both charts included, plus a free month of your own timeline. Or get {TIERS.deep.compatPerMonth} a month with <Link href="/#plans">Vertex Point Monthly, {TIERS.deep.price.replace(" / ", "/")}</Link>.</p>
+          <Link className="btn brass primary" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{ctaLabel}</Link>
+          {free && <p className="hint"><strong>Black Friday:</strong> your first synastry reading is free (usually {offer.price}). One per account, through {BLACK_FRIDAY.endsLabel}. No card needed.</p>}
+          <p className="hint">{free ? "After that, it's a single payment." : "A single payment."} Both charts included, plus a free month of your own timeline. Or get {TIERS.deep.compatPerMonth} a month with <Link href="/#plans">Vertex Point Monthly, {TIERS.deep.price.replace(" / ", "/")}</Link>.</p>
           <p className="hint"><a href="#example">Read the full example reading ↓</a></p>
         </div>
       </section>
@@ -98,7 +102,7 @@ export default function TwoOfYou() {
           </table>
         </details>
         <div className="duo-cta" style={{ marginTop: 30 }}>
-          <Link className="btn brass primary" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>Compare our charts · {offer.price}</Link>
+          <Link className="btn brass primary" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{ctaLabel}</Link>
         </div>
       </section>
       <div className="narrow" style={{ paddingBottom: 40 }}><Invite /></div>

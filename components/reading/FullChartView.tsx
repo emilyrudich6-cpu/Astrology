@@ -1,5 +1,4 @@
 import ChartWheel from "@/components/ChartWheel";
-import PrintButton from "./PrintButton";
 import { Rich, Inline, byId } from "./Rich";
 import type { FullChartDoc } from "@/lib/fullchart";
 import { SIGN_ART } from "@/lib/sign-art";
@@ -56,7 +55,6 @@ export default function FullChartView({ doc, children }: { doc: FullChartDoc; ch
             <ChartWheel planets={c.wheel.planets} cusps={c.wheel.cusps} asc={c.wheel.asc} aspects={c.wheel.aspects} label={`${h.name}'s birth chart`} />
           </div>
           <p className="doc-fine">Tropical zodiac · Placidus houses · Prepared {h.prepared} · For entertainment and self-reflection</p>
-          <PrintButton />
         </div>
       </header>
 

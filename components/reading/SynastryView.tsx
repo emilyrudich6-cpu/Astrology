@@ -1,5 +1,4 @@
 import ChartWheel from "@/components/ChartWheel";
-import PrintButton from "./PrintButton";
 import { Rich, Inline, byId } from "./Rich";
 import type { SynastryDoc } from "@/lib/synastry-doc";
 
@@ -33,7 +32,6 @@ export default function SynastryView({ doc }: { doc: SynastryDoc }) {
         <div className="doc-cover-text">
           <h1>{A.name} + {B.name}</h1>
           <p className="doc-cover-sub">{c.header.subtitle}</p>
-          <PrintButton />
         </div>
       </header>
 

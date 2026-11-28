@@ -1,8 +1,12 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { currentUser, supabaseAdmin } from "@/lib/supabase";
 import { stripe, currentOffer, priceIdForLookupKey, ensureCustomer, isMissingCustomer } from "@/lib/stripe";
 import { ONE_TIME, OneTimeKey, QUESTION_MENU } from "@/lib/config";
 import { parseBirth } from "@/lib/validate";
+import { claimFreeSynastry, BLACK_FRIDAY } from "@/lib/promo";
+import { writeNow } from "@/lib/pipeline";
+
+export const maxDuration = 300; // a free Black Friday reading is written right after this responds
 
 const RELATIONSHIPS = ["partner", "crush", "ex", "friend", "family", "business partner", "coworker"];
 
@@ -49,6 +53,15 @@ export async function POST(req: Request) {
     const { data: person } = await db.from("people").insert({ user_id: user.id, relationship, purchased: true, ...parsed.value }).select("id").single();
     if (!person) return NextResponse.json({ error: "Couldn't save their details. Try again." }, { status: 500 });
     metadata.person_id = person.id;
+  }
+
+  // Black Friday: the account's first synastry reading is free, no checkout (already used it? carry on to Stripe)
+  if (product === "synastry" && metadata.person_id) {
+    const readingId = await claimFreeSynastry(user.id, metadata.person_id);
+    if (readingId) {
+      after(() => writeNow([readingId]));
+      return NextResponse.json({ url: `/dashboard?bought=${BLACK_FRIDAY.product}` });
+    }
   }
 
   if (product === "extra") {

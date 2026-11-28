@@ -16,7 +16,7 @@ export function CheckoutButton({ tier, label, interval = "month", ghost }: { tie
 }
 export function BuyButton({ product, label, friendId }: { product: string; label: string; friendId?: string }) {
   const [busy, setBusy] = useState(false);
-  return <button className={friendId ? "btn brass primary" : "btn ghost"} disabled={busy} onClick={async () => { setBusy(true); if (!(await go("/api/buy", friendId ? { product, friend_id: friendId } : { product }))) setBusy(false); }}>{busy ? OPENING : label}</button>;
+  return <button className={friendId ? "btn brass primary" : "btn ghost"} disabled={busy} onClick={async () => { setBusy(true); if (!(await go("/api/buy", friendId ? { product, friend_id: friendId } : { product }))) setBusy(false); }}>{busy ? (label.endsWith("Free") ? "Starting your reading…" : OPENING) : label}</button>;
 }
 export function ManageBillingButton() {
   const [busy, setBusy] = useState(false);

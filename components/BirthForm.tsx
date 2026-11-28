@@ -77,7 +77,7 @@ export default function BirthForm({ endpoint, submitLabel, withRelationship = fa
         {place && <p className="hint">Time zone: {place.timezone}. Daylight saving at the time of birth is handled automatically.</p>}
       </div>
       {err && <p className="error" role="alert">{err}</p>}
-      <button className="btn" disabled={busy}>{busy ? (endpoint === "/api/buy" ? "Opening secure checkout…" : "Saving…") : submitLabel}</button>
+      <button className="btn" disabled={busy}>{busy ? (endpoint === "/api/buy" ? (submitLabel.endsWith("Free") ? "Starting your reading…" : "Opening secure checkout…") : "Saving…") : submitLabel}</button>
     </form>
   );
 }

@@ -8,6 +8,7 @@ import OfferSummary from "@/components/OfferSummary";
 import StripePreconnect from "@/components/StripePreconnect";
 import BirthForm from "@/components/BirthForm";
 import { BuyButton } from "@/components/BillingButtons";
+import { freeSynastryAvailable, BLACK_FRIDAY } from "@/lib/promo";
 
 export const metadata: Metadata = { title: "Checkout · Vertex Point", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -25,6 +26,9 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
   const { data: profile } = await db.from("profiles").select("birth_date,tier,name").eq("id", user.id).maybeSingle();
   if (!profile?.birth_date) redirect(`/onboarding?next=${encodeURIComponent(here)}`);
   const ok = (await availability())[o.key];
+  // Black Friday: their first synastry reading is free (no card needed)
+  const free = product === "synastry" && (await freeSynastryAvailable(user.id));
+  const cta = free ? `${o.cta} · Free` : `${o.cta} · ${o.price}`;
   // One Deep Dive per account: anyone who already has theirs is sent to it, not to checkout
   const { data: mine } = product === "deepdive"
     ? await db.from("readings").select("id,delivered_at").eq("user_id", user.id).eq("kind", "fullchart").neq("status", "failed").limit(1).maybeSingle()
@@ -37,7 +41,8 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
     <section className="narrow" style={{ padding: "36px 22px 90px", maxWidth: 560 }}>
       <StripePreconnect />
       <h1 style={{ fontSize: "var(--step-3)" }}>{o.label}</h1>
-      <OfferSummary offer={o} step={product === "synastry" ? "Add their birth details, then pay securely with Stripe." : "Pay securely with Stripe, and it's written for you right away."} />
+      <OfferSummary offer={free ? { ...o, priceLine: "Free" } : o} step={free ? "Add their birth details and it's written for you right away. No card needed." : product === "synastry" ? "Add their birth details, then pay securely with Stripe." : "Pay securely with Stripe, and it's written for you right away."} />
+      {free && <div className="notice" role="status"><strong>Black Friday:</strong> your first synastry reading is on us (usually {o.price}). One per account, through {BLACK_FRIDAY.endsLabel}.</div>}
       {canceled && <div className="notice">Checkout was canceled, so you haven't been charged. You can try again below.</div>}
       {mine ? (
         <>
@@ -56,14 +61,14 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
             <div className="buy-pair">
               <h2 style={{ fontSize: "var(--step-1)" }}>{profile.name || "You"} and {friend.name}</h2>
               <p className="hint">{friend.name}: born {friend.birth_date}{friend.birth_time ? ` at ${friend.birth_time}` : ", birth time unknown"}{friend.birth_place ? `, ${friend.birth_place}` : ""}. From your Saved Friends.</p>
-              <BuyButton product="synastry" friendId={friend.id} label={`${o.cta} · ${o.price}`} />
+              <BuyButton product="synastry" friendId={friend.id} label={cta} />
               <p className="hint"><Link href="/buy/synastry">Compare with someone else instead</Link></p>
             </div>
           ) : (
             <>
               {friendId && <div className="notice">We couldn't find that saved friend, so enter their details below.</div>}
               <h2 style={{ fontSize: "var(--step-1)" }}>Their birth details</h2>
-              <BirthForm endpoint="/api/buy" extra={{ product: "synastry" }} withRelationship submitLabel={`${o.cta} · ${o.price}`} />
+              <BirthForm endpoint="/api/buy" extra={{ product: "synastry" }} withRelationship submitLabel={cta} />
             </>
           )}
         </>
@@ -73,7 +78,7 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
           <BuyButton product={product as "yearahead" | "deepdive"} label={`${o.cta} · ${o.price}`} />
         </>
       )}
-      <p className="hint" style={{ marginTop: 24 }}>Your reading appears in <Link href="/dashboard">My readings</Link> as soon as it's written, usually within a few minutes. This is a single payment. For entertainment and self-reflection.</p>
+      <p className="hint" style={{ marginTop: 24 }}>Your reading appears in <Link href="/dashboard">My readings</Link> as soon as it's written, usually within a few minutes.{free ? "" : " This is a single payment."} For entertainment and self-reflection.</p>
     </section>
   );
 }

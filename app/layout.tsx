@@ -6,6 +6,7 @@ import { currentUser, isAdmin } from "@/lib/supabase";
 import BrandLine from "@/components/BrandLine";
 import AuthHashHandler from "@/components/AuthHashHandler";
 import SiteAnalytics from "@/components/SiteAnalytics";
+import { blackFridayLive, BLACK_FRIDAY } from "@/lib/promo";
 
 export const metadata: Metadata = {
   title: { default: "Vertex Point · Birth Charts & Synastry", template: "%s" },
@@ -29,6 +30,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <AuthHashHandler />
         <SiteAnalytics />
+        {blackFridayLive() && (
+          <p className="promo-bar no-print">
+            <strong>Black Friday:</strong> your first synastry reading is free, through {BLACK_FRIDAY.endsLabel}. <Link href="/synastry">Compare two charts →</Link>
+          </p>
+        )}
         <header className="wrap top">
           <Link href="/" className="brand">{BRAND.name}</Link>
           <BrandLine text={BRAND.tagline} />

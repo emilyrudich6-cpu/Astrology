@@ -79,7 +79,7 @@ export function TopicInsight({ b }: { b: string }) {
   );
 }
 
-/** Download PDF, Share my Big Three, Email me my chart. */
+/** Share my Big Three, Email me my chart. */
 export function ChartActions({ b, shareUrl }: { b: string; shareUrl: string }) {
   const [emailOpen, setEmailOpen] = useState(false);
   const [email, setEmail] = useState("");
@@ -101,8 +101,7 @@ export function ChartActions({ b, shareUrl }: { b: string; shareUrl: string }) {
   return (
     <div className="no-print">
       <div className="actions">
-        <button type="button" className="btn small" onClick={() => window.print()}>Download PDF</button>
-        <button type="button" className="btn ghost small" onClick={share}>Share my Big Three</button>
+        <button type="button" className="btn small" onClick={share}>Share my Big Three</button>
         <button type="button" className="btn ghost small" onClick={() => setEmailOpen(o => !o)} aria-expanded={emailOpen}>Email me my chart</button>
       </div>
       {emailOpen && (
