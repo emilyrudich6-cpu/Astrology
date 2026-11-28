@@ -62,7 +62,7 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
           {(await memberPerks(profile)).compatPerMonth > 0 && (
             <p className="hint">Your Vertex Point Monthly plan includes compatibility readings each month. <Link href="/dashboard#friends">Use one from Saved Friends</Link> instead of paying.</p>
           )}
-          <p>{o.blurb} <Link href="/synastry">See an example</Link>.</p>
+          <p>{o.blurb} <Link href="/synastry?example=1#example">See an example</Link>.</p>
           {withEmily ? (
             <div className="buy-pair">
               <h2 style={{ fontSize: "var(--step-1)" }}>You + {EMILY_NAME}</h2>

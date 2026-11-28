@@ -179,7 +179,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
         <section className="panel" id="friends" style={{ marginTop: 32 }}>
           <h3>{ONE_TIME.synastry.label}</h3>
-          <p className="hint">{ONE_TIME.synastry.blurb} <Link href="/synastry">See an example</Link></p>
+          <p className="hint">{ONE_TIME.synastry.blurb} <Link href="/synastry?example=1#example">See an example</Link></p>
           {perks.compatPerMonth === 0 && compat && can.synastry && <BuyCompatibility price={compat.price} />}
           {/* Friends (invites, permissions, friend synastry, North Node Connections and saved charts) live in one place */}
           <p><Link className="btn" href="/friends">Open Friends</Link></p>

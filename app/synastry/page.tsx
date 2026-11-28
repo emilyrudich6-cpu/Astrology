@@ -109,18 +109,18 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
       {emilyReady() && (
         <section className="narrow" id="founder">
           <div className="bubble founder-card">
-            <h2>Don&apos;t know their birthday?</h2>
-            <p className="support">That&apos;s okay. You can compare with mine. My chart is already here. Enter your own birth details and see if we get along.</p>
+            <h2>See an example with Emily&apos;s chart</h2>
+            <p className="support">My chart&apos;s already here. Add your birth details and let&apos;s see if we get along.</p>
             <p className="founder-free">Free, no account needed</p>
             <FounderCompare fullCta={free ? "Compare with someone in your life · Free" : `Compare with someone in your life · ${offer.price}`} />
-            <p className="founder-sign">Emily, founder of Vertex Point</p>
+            <p className="founder-sign">Emily</p>
           </div>
         </section>
       )}
 
-      <section className="narrow duo-example" id="example">
-        <details className="example-fold" open={openExample === "1"}>
-          <summary><span className="btn hot-pink">See a full example reading</span></summary>
+      {openExample === "1" && <section className="narrow duo-example" id="example">
+        <details className="example-fold" open>
+          <summary><h2 className="example-h">Full example reading</h2></summary>
           <p className="duo-label">Example reading. Mara and Theo are fictional, and so are their birth details.</p>
           <figure className="duo-insight">
             <figcaption>From Mara &amp; Theo&apos;s reading <span>(fictional)</span>{quote && <> · {quote.aspect}</>}</figcaption>
@@ -154,11 +154,8 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
               </details>
             </>
           )}
-          <div className="duo-cta" style={{ marginTop: 30 }}>
-            <Link className="btn hot-pink" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{ctaLabel}</Link>
-          </div>
         </details>
-      </section>
+      </section>}
       <div className="narrow" style={{ paddingBottom: 40 }}><Invite /></div>
     </div>
   );

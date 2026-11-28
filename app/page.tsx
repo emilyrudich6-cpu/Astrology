@@ -6,7 +6,7 @@ import NewsletterSignup from "@/components/NewsletterSignup";
 import InstallBanner from "@/components/InstallBanner";
 import { LAUNCH_DEEPDIVE, blackFridayLive, BLACK_FRIDAY } from "@/lib/promo";
 
-export const revalidate = 3600;
+export const revalidate = 300; // promo labels come down within 5 minutes of an offer ending
 
 function Orbits() {
   return (
@@ -39,7 +39,11 @@ export default async function Home() {
                 {blackFridayLive() && <span className="hero-note">Free through {BLACK_FRIDAY.endsLabel}</span>}
               </div>
             )}
-            <div className="hero-cta"><Link className="btn hot-pink" href="/synastry">Compare two charts</Link></div>
+            <div className="hero-cta">
+              <Link className="btn hot-pink outlined" href="/synastry">Compare two charts</Link>
+              {/* The same Black Friday offer the checkout honors: a new account's first Full Synastry is free */}
+              {blackFridayLive() && <span className="hero-note">Free through {BLACK_FRIDAY.endsLabel}</span>}
+            </div>
           </div>
         </div>
         <div className="hero-side">
