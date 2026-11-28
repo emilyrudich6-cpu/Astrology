@@ -704,3 +704,22 @@ details.dash-fold > summary { padding: 16px 0; min-height: 48px; }
 .alerts-panel p { color: var(--paper); }
 .btn.alerts-btn { background: #d9c8f0; color: var(--orchid-ink); box-shadow: 0 0 0 1px #efe4ff inset; }
 @media (max-width: 640px) { .btn.alerts-btn { display: block; width: 100%; text-align: center; } }
+
+/* Homepage install banner: slides down from the top on every homepage visit */
+.install-banner {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 60;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+  background: linear-gradient(160deg, #2c1236 0%, #1f0b27 100%);
+  box-shadow: 0 1px 0 #4a2d5a, 0 12px 30px -14px rgba(0, 0, 0, .7);
+  animation: install-drop .45s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes install-drop { from { transform: translateY(-110%); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .install-banner { animation: none; } }
+@media (display-mode: standalone) { .install-banner { display: none; } }
+.install-row { display: flex; align-items: center; gap: 10px; max-width: 1100px; margin: 0 auto; }
+.install-icon { border-radius: 9px; flex: none; }
+.install-title { flex: 1; margin: 0; font-family: var(--display); font-size: 1.15rem; line-height: 1.15; color: var(--paper); }
+.btn.install-btn { background: #d9c8f0; color: var(--orchid-ink); white-space: nowrap; flex: none; }
+.install-x { flex: none; background: none; border: 0; color: var(--muted); font-size: 1.6rem; line-height: 1; padding: 4px 6px; cursor: pointer; }
+.install-x:hover { color: var(--paper); }
+.install-steps { max-width: 1100px; margin: 8px auto 0; font-size: var(--step--1); color: var(--paper); }

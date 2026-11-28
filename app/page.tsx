@@ -3,6 +3,7 @@ import InvitedBanner from "@/components/InvitedBanner";
 import { BRAND } from "@/lib/config";
 import { ONE_TIME_OFFERS, MONTHLY, availability } from "@/lib/offers";
 import NewsletterSignup from "@/components/NewsletterSignup";
+import InstallBanner from "@/components/InstallBanner";
 import { LAUNCH_DEEPDIVE } from "@/lib/promo";
 
 export const revalidate = 3600;
@@ -20,6 +21,7 @@ export default async function Home() {
   const available = await availability();
   return (
     <>
+      <InstallBanner />
       <InvitedBanner />
       <section className="wrap hero">
         <div className="hero-copy">
