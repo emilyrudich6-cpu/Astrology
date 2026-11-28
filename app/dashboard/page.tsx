@@ -31,7 +31,7 @@ import { currentUser, supabaseAdmin, isAdmin } from "@/lib/supabase";
 import { natalChart } from "@/lib/engine/natal";
 import { birthFromRow } from "@/lib/pipeline";
 import { TIERS, Tier, QUESTION_MENU, ONE_TIME, AUDIO_DELIVERY_NOTE } from "@/lib/config";
-import { BLACK_FRIDAY } from "@/lib/promo";
+import { BLACK_FRIDAY, LAUNCH_DEEPDIVE } from "@/lib/promo";
 
 export const dynamic = "force-dynamic";
 
@@ -65,8 +65,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const whoOf = (pid: string | null) => cardPeople?.find(p => p.id === pid)?.name ?? null;
   const boughtRow = boughtReadingId ? (readings ?? []).find(r => r.id === boughtReadingId) ?? null : null;
   const boughtState = boughtRow ? cardState(boughtRow) : null;
-  const boughtFree = bought === BLACK_FRIDAY.product;
-  const boughtName = bought ? (bought === "synastry" || bought === "extra" || boughtFree ? KIND_NAME.synastry : ONE_TIME[bought as keyof typeof ONE_TIME]?.label ?? "reading") : "";
+  const boughtBF = bought === BLACK_FRIDAY.product;
+  const boughtLaunch = bought === LAUNCH_DEEPDIVE.product;
+  const boughtFree = boughtBF || boughtLaunch;
+  const boughtName = bought ? (boughtLaunch ? ONE_TIME.deepdive.label : bought === "synastry" || bought === "extra" || boughtBF ? KIND_NAME.synastry : ONE_TIME[bought as keyof typeof ONE_TIME]?.label ?? "reading") : "";
   const compat = await currentOffer("synastry");
   const bonusUntil = profile.tier === "free" && profile.bonus_timeline_until && new Date(profile.bonus_timeline_until) > new Date()
     ? new Date(profile.bonus_timeline_until) : null;
@@ -112,12 +114,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <div className="notice" role="status">
             {boughtRow?.delivered_at ? <>Your {boughtName} is ready. <Link href={`/reading/${boughtRow.id}`}>Open {boughtRow.title ?? "it"}</Link></>
               : boughtState === "failed" || boughtState === "stalled" ? <>{boughtFree ? "Your free" : "Payment received, but your"} {boughtName} hit a problem while being written. Use Try again below: {boughtFree ? "it's still free." : "you won't be charged again."}</>
-              : boughtRow ? <>{boughtFree ? "Happy Black Friday! Your free" : "Payment received. Your"} {boughtName}{whoOf(boughtRow.person_id) ? ` for you and ${whoOf(boughtRow.person_id)}` : ""} is being written now.</>
+              : boughtRow ? <>{boughtBF ? "Happy Black Friday! Your free" : boughtLaunch ? "Your free" : "Payment received. Your"} {boughtName}{whoOf(boughtRow.person_id) ? ` for you and ${whoOf(boughtRow.person_id)}` : ""} is being written now.</>
               : session_id ? <>We're confirming your payment with Stripe, and your {boughtName} will start as soon as it's confirmed. If nothing changes within a minute, check that you're signed in with the email you paid with. This account is {user.email}.</>
               : <>We couldn't find a {boughtName} purchase on this account ({user.email}). If you paid while signed in with a different email, sign out and sign in with that one: your reading is tied to that account.</>}
           </div>
         )}
-        {bought === "audio" && AUDIO_DELIVERY_NOTE && <div className="notice" role="status">Your audio reading is pre-ordered. {AUDIO_DELIVERY_NOTE}</div>}
+        {bought === "audio" && AUDIO_DELIVERY_NOTE && <div className="notice" role="status">Your Personal Chart Podcast is preordered. {AUDIO_DELIVERY_NOTE}</div>}
         {wantPlan && TIERS[wantPlan].forSale && profile.tier === "free" && can.deep && (
           <div className="panel">
             <h3>Finish joining {TIERS[wantPlan].label}</h3>

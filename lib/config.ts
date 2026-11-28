@@ -71,7 +71,7 @@ export const ONE_TIME: Record<OneTimeKey, {
   // The long personalized report (angles, planets, aspects, houses, timeline). Stored as a "fullchart" reading.
   deepdive: { enabled: true, label: "Natal Chart Deep Dive", price: "$27", cta: "Get my deep dive", blurb: "Your long personal report: the angles, every planet and house, the aspects between them, and a timeline of exact dates.", stripeLookupKey: "natal_deepdive" },
   // Published only when FEATURE_AUDIO_PREORDER is on, AUDIO_DELIVERY_NOTE says when and how it's delivered, and the Stripe price exists
-  audio: { enabled: process.env.FEATURE_AUDIO_PREORDER === "on" && !!process.env.AUDIO_DELIVERY_NOTE, label: "Your Chart, in Audio", price: "$49", cta: "Pre-order my audio recording", blurb: "An audio recording explaining what all of this means for you personally.", stripeLookupKey: "audio_preorder" },
+  audio: { enabled: process.env.FEATURE_AUDIO_PREORDER === "on" && !!process.env.AUDIO_DELIVERY_NOTE, label: "Your Personal Chart Podcast", price: "$29", cta: "Preorder your Personal Chart Podcast", blurb: "An optional one-time extra: a podcast episode about your own chart, explaining what all of this means for you personally.", stripeLookupKey: "audio_preorder" },
 };
 
 /** When and how a pre-ordered audio reading is delivered, shown to the buyer before and after paying */

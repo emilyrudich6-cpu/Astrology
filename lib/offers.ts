@@ -1,6 +1,7 @@
 // What's for sale, in one place: the homepage list, the sign-up summary and the buy pages all read this.
 import { ONE_TIME, TIERS } from "./config";
 import { priceMatches } from "./stripe";
+import { LAUNCH_DEEPDIVE } from "./promo";
 
 export type OfferKey = "synastry" | "deepdive" | "yearahead" | "deep";
 export interface Offer { key: OfferKey; label: string; price: string; priceLine: string; cta: string; blurb: string; path: string; lookupKey: string; interval: "month" | null }
@@ -11,7 +12,9 @@ const once = (k: "synastry" | "deepdive" | "yearahead", path: string, blurb: str
 /** The one-time readings, in the order they're shown, then the subscription */
 export const OFFERS: Offer[] = [
   once("synastry", "/buy/synastry", "Your chart next to theirs: attraction, communication, friction and the dates your timelines line up."),
-  once("deepdive", "/buy/deepdive", "Your long personal report: the angles, every planet and house, the aspects, and a timeline of exact dates."),
+  // Launch offer: shown as free with its own button while it's on (the server still checks each account)
+  { ...once("deepdive", "/buy/deepdive", "Your long personal report: the angles, every planet and house, the aspects, and a timeline of exact dates."),
+    ...(LAUNCH_DEEPDIVE.on ? { priceLine: "Free", cta: LAUNCH_DEEPDIVE.cta } : {}) },
   once("yearahead", "/buy/yearahead", "Your next 12 months: every major transit peak date, grouped into themes."),
   { key: "deep", label: TIERS.deep.label, price: TIERS.deep.price, priceLine: TIERS.deep.price.replace(" / ", "/"), cta: "Join monthly", path: "/dashboard?plan=deep",
     blurb: TIERS.deep.blurb, lookupKey: TIERS.deep.stripeLookupKey!, interval: "month" },
@@ -37,5 +40,6 @@ export async function availability(): Promise<Record<OfferKey, boolean>> {
   const out = { synastry: false, deepdive: false, yearahead: false, deep: false } as Record<OfferKey, boolean>;
   if (!process.env.STRIPE_SECRET_KEY) return out;
   await Promise.all(OFFERS.map(async o => { try { out[o.key] = await priceMatches(o.lookupKey, o.price, o.interval); } catch { out[o.key] = false; } }));
+  if (LAUNCH_DEEPDIVE.on) out.deepdive = true; // the free claim needs no Stripe price
   return out;
 }

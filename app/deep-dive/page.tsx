@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LAUNCH_DEEPDIVE } from "@/lib/promo";
 import type { Metadata } from "next";
 import ChartWheel from "@/components/ChartWheel";
 import { StackTable } from "@/components/reading/DeepDiveView";
@@ -52,8 +53,9 @@ export default async function SampleDeepDive() {
   const c = natalChart(MARA);
   const ahead = monthAhead(MARA);
   const can = (await availability().catch(() => null))?.deepdive ?? false;
+  const free = LAUNCH_DEEPDIVE.on;
   const cta = can
-    ? <Link className="btn primary" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>{ONE_TIME.deepdive.cta} · {ONE_TIME.deepdive.price}</Link>
+    ? <Link className="btn primary" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>{free ? LAUNCH_DEEPDIVE.cta : `${ONE_TIME.deepdive.cta} · ${ONE_TIME.deepdive.price}`}</Link>
     : <span className="hint">The Natal Chart Deep Dive is coming soon.</span>;
   return (
     <section className="reading narrow">
@@ -87,7 +89,7 @@ export default async function SampleDeepDive() {
         <h2 style={{ marginTop: "1.6em" }}>Also in the full report</h2>
         <ul className="sample-more">{MORE.map(m => <li key={m}>{m}</li>)}</ul>
         <p style={{ marginTop: 24 }}>{cta}</p>
-        <p className="hint">A single payment. Written from your birth date, time and place, usually within a few minutes. <Link href="/chart">Start with your free chart</Link>.</p>
+        <p className="hint">{free ? "Free for launch, one per signed-in account. No card needed." : "A single payment."} Written from your birth date, time and place, usually within a few minutes. <Link href="/chart">Start with your free chart</Link>.</p>
         <p className="hint"><em>{BRAND.disclaimer}</em></p>
       </article>
     </section>

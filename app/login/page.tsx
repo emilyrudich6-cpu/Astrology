@@ -20,7 +20,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   return (
     <section className="narrow" style={{ padding: "48px 24px 96px", maxWidth: 460 }}>
       <h1 style={{ fontSize: "var(--step-3)" }}>{o ? (mode === "signin" || linkState ? "Sign in to continue" : "Create your free account") : "Your Vertex Point account"}</h1>
-      {o ? <OfferSummary offer={o} step="Next: your birth details, then checkout." /> : <p className="hint">Free to join. Your chart and readings are saved here.</p>}
+      {o ? <OfferSummary offer={o} step={o.priceLine === "Free" ? "Next: your birth details, then claim it. No card needed." : "Next: your birth details, then checkout."} /> : <p className="hint">Free to join. Your chart and readings are saved here.</p>}
       <LoginForm next={safeNext} initial={mode === "forgot" ? "forgot" : mode === "signin" || linkState ? "signin" : "signup"} link={linkState} signedInAs={user?.email ?? null} />
     </section>
   );

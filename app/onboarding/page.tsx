@@ -14,7 +14,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   return (
     <section className="narrow" style={{ padding: "32px 24px 96px", maxWidth: 560 }}>
       <h1 style={{ fontSize: "var(--step-3)" }}>{p?.birth_date ? "Your birth details" : "Let's find your chart"}</h1>
-      {o && <OfferSummary offer={o} step="Next: checkout. Your free birth chart comes with your account." />}
+      {o && <OfferSummary offer={o} step={o.priceLine === "Free" ? "Next: claim it. No card needed." : "Next: checkout. Your free birth chart comes with your account."} />}
       <p className="hint">Use the time on your birth certificate if you can. Your free chart is written from these details, so double-check them.</p>
       <BirthForm endpoint="/api/profile" submitLabel={p?.birth_date ? "Save details" : "Write my free chart"} initial={p ?? undefined} extra={next ? { next } : undefined} />
     </section>

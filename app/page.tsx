@@ -3,6 +3,7 @@ import InvitedBanner from "@/components/InvitedBanner";
 import { BRAND } from "@/lib/config";
 import { ONE_TIME_OFFERS, MONTHLY, availability } from "@/lib/offers";
 import NewsletterSignup from "@/components/NewsletterSignup";
+import { LAUNCH_DEEPDIVE } from "@/lib/promo";
 
 export const revalidate = 3600;
 
@@ -30,6 +31,7 @@ export default async function Home() {
               <Link className="btn primary" href="/chart">Get my free chart</Link>
               <span className="free-note">Free · <span className="nowrap">No account needed</span></span>
             </div>
+            {LAUNCH_DEEPDIVE.on && available.deepdive && <Link className="btn ghost compare-two" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>{LAUNCH_DEEPDIVE.cta}</Link>}
             <Link className="btn ghost compare-two" href="/synastry">Compare two charts</Link>
           </div>
         </div>

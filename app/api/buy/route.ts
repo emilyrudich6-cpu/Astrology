@@ -3,10 +3,10 @@ import { currentUser, supabaseAdmin } from "@/lib/supabase";
 import { stripe, currentOffer, priceIdForLookupKey, ensureCustomer, isMissingCustomer } from "@/lib/stripe";
 import { ONE_TIME, OneTimeKey, QUESTION_MENU } from "@/lib/config";
 import { parseBirth } from "@/lib/validate";
-import { claimFreeSynastry, BLACK_FRIDAY } from "@/lib/promo";
+import { claimFreeSynastry, BLACK_FRIDAY, claimFreeDeepDive, LAUNCH_DEEPDIVE } from "@/lib/promo";
 import { writeNow } from "@/lib/pipeline";
 
-export const maxDuration = 300; // a free Black Friday reading is written right after this responds
+export const maxDuration = 300; // a free (promo) reading is written right after this responds
 
 const RELATIONSHIPS = ["partner", "crush", "ex", "friend", "family", "business partner", "coworker"];
 
@@ -22,15 +22,22 @@ export async function POST(req: Request) {
     ONE_TIME[product]?.enabled ? currentOffer(product).then(o => (o ? priceIdForLookupKey(o.lookupKey) : undefined)) : Promise.resolve(undefined),
     db.from("profiles").select("stripe_customer_id,birth_date,tier").eq("id", user.id).single(),
   ]);
-  if (!price) return NextResponse.json({ error: "This isn't available right now." }, { status: 400 });
   if (!p?.birth_date) return NextResponse.json({ error: "Add your birth details first." }, { status: 400 });
-  if (ONE_TIME[product].membersOnly && p.tier !== "deep") return NextResponse.json({ error: "Extra readings are for Vertex Point Monthly members." }, { status: 403 });
 
   if (product === "deepdive") {
     // One Deep Dive per account: never charge for a report they already have
     const { data: have } = await db.from("readings").select("id").eq("user_id", user.id).eq("kind", "fullchart").neq("status", "failed").limit(1);
     if (have?.length) return NextResponse.json({ error: "You already have your Natal Chart Deep Dive. It's in Your readings." }, { status: 400 });
+    // Launch offer: the account's Deep Dive is free, no card (already claimed? carry on to Stripe)
+    const readingId = await claimFreeDeepDive(user.id);
+    if (readingId) {
+      after(() => writeNow([readingId]));
+      return NextResponse.json({ url: `/dashboard?bought=${LAUNCH_DEEPDIVE.product}` });
+    }
   }
+
+  if (!price) return NextResponse.json({ error: "This isn't available right now." }, { status: 400 });
+  if (ONE_TIME[product].membersOnly && p.tier !== "deep") return NextResponse.json({ error: "Extra readings are for Vertex Point Monthly members." }, { status: 403 });
 
   const metadata: Record<string, string> = { user_id: user.id, product };
   if (product === "question") {

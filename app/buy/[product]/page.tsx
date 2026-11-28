@@ -8,7 +8,7 @@ import OfferSummary from "@/components/OfferSummary";
 import StripePreconnect from "@/components/StripePreconnect";
 import BirthForm from "@/components/BirthForm";
 import { BuyButton } from "@/components/BillingButtons";
-import { freeSynastryAvailable, BLACK_FRIDAY } from "@/lib/promo";
+import { freeSynastryAvailable, BLACK_FRIDAY, freeDeepDiveAvailable, LAUNCH_DEEPDIVE } from "@/lib/promo";
 
 export const metadata: Metadata = { title: "Checkout · Vertex Point", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -27,8 +27,9 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
   if (!profile?.birth_date) redirect(`/onboarding?next=${encodeURIComponent(here)}`);
   const ok = (await availability())[o.key];
   // Black Friday: their first synastry reading is free (no card needed)
-  const free = product === "synastry" && (await freeSynastryAvailable(user.id));
-  const cta = free ? `${o.cta} · Free` : `${o.cta} · ${o.price}`;
+  const freeDD = product === "deepdive" && (await freeDeepDiveAvailable(user.id));
+  const free = freeDD || (product === "synastry" && (await freeSynastryAvailable(user.id)));
+  const cta = freeDD ? `${LAUNCH_DEEPDIVE.cta} · Free` : free ? `${o.cta} · Free` : `${o.cta} · ${o.price}`;
   // One Deep Dive per account: anyone who already has theirs is sent to it, not to checkout
   const { data: mine } = product === "deepdive"
     ? await db.from("readings").select("id,delivered_at").eq("user_id", user.id).eq("kind", "fullchart").neq("status", "failed").limit(1).maybeSingle()
@@ -41,8 +42,9 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
     <section className="narrow" style={{ padding: "36px 22px 90px", maxWidth: 560 }}>
       <StripePreconnect />
       <h1 style={{ fontSize: "var(--step-3)" }}>{o.label}</h1>
-      <OfferSummary offer={free ? { ...o, priceLine: "Free" } : o} step={free ? "Add their birth details and it's written for you right away. No card needed." : product === "synastry" ? "Add their birth details, then pay securely with Stripe." : "Pay securely with Stripe, and it's written for you right away."} />
-      {free && <div className="notice" role="status"><strong>Black Friday:</strong> your first synastry reading is on us (usually {o.price}). One per account, through {BLACK_FRIDAY.endsLabel}.</div>}
+      <OfferSummary offer={free ? { ...o, priceLine: "Free" } : o} step={freeDD ? "It's written for you right away from your saved birth details. No card needed." : free ? "Add their birth details and it's written for you right away. No card needed." : product === "synastry" ? "Add their birth details, then pay securely with Stripe." : "Pay securely with Stripe, and it's written for you right away."} />
+      {freeDD && <div className="notice" role="status"><strong>Launch offer:</strong> your Natal Chart Deep Dive is on us (usually {o.price}). One per account.</div>}
+      {free && !freeDD && <div className="notice" role="status"><strong>Black Friday:</strong> your first synastry reading is on us (usually {o.price}). One per account, through {BLACK_FRIDAY.endsLabel}.</div>}
       {canceled && <div className="notice">Checkout was canceled, so you haven't been charged. You can try again below.</div>}
       {mine ? (
         <>
@@ -75,7 +77,7 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
       ) : (
         <>
           <p>{o.blurb}{product === "deepdive" && <> <Link href="/deep-dive">See an example</Link>.</>}</p>
-          <BuyButton product={product as "yearahead" | "deepdive"} label={`${o.cta} · ${o.price}`} />
+          <BuyButton product={product as "yearahead" | "deepdive"} label={product === "deepdive" ? cta : `${o.cta} · ${o.price}`} />
         </>
       )}
       <p className="hint" style={{ marginTop: 24 }}>Your reading appears in <Link href="/dashboard">My readings</Link> as soon as it's written, usually within a few minutes.{free ? "" : " This is a single payment."} For entertainment and self-reflection.</p>

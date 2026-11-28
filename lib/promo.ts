@@ -40,3 +40,43 @@ export async function claimFreeSynastry(userId: string, personId: string): Promi
   await db.from("purchases").update({ reading_id: r.id }).eq("stripe_session_id", key);
   return r.id;
 }
+
+// Launch offer: one free Natal Chart Deep Dive per signed-in account.
+// On by default. To end it, set PROMO_FREE_DEEPDIVE=off in Vercel and redeploy (or change `on` below).
+export const LAUNCH_DEEPDIVE = {
+  on: process.env.PROMO_FREE_DEEPDIVE !== "off",
+  product: "launch_free_deepdive", // recorded in purchases; kept apart from "deepdive" so paid sales stay separate
+  cta: "Claim my free Deep Dive",
+};
+export const freeDeepDiveLive = () => LAUNCH_DEEPDIVE.on;
+const deepDiveKey = (userId: string) => `promo:${LAUNCH_DEEPDIVE.product}:${userId}`;
+
+/** True while the offer is on, this account hasn't claimed it, and has no Deep Dive yet */
+export async function freeDeepDiveAvailable(userId: string | null | undefined): Promise<boolean> {
+  if (!userId || !freeDeepDiveLive()) return false;
+  const db = supabaseAdmin();
+  const [{ data: used }, { data: have }] = await Promise.all([
+    db.from("purchases").select("id").eq("stripe_session_id", deepDiveKey(userId)).maybeSingle(),
+    db.from("readings").select("id").eq("user_id", userId).eq("kind", "fullchart").neq("status", "failed").limit(1),
+  ]);
+  return !used && !have?.length;
+}
+
+/** Claims the free Deep Dive and creates the reading. Returns its id, or null if already claimed or the offer is off.
+ *  The unique purchase key means repeat or simultaneous clicks can only ever create one free reading. */
+export async function claimFreeDeepDive(userId: string): Promise<string | null> {
+  if (!freeDeepDiveLive()) return null;
+  const db = supabaseAdmin();
+  const key = deepDiveKey(userId);
+  const { error: taken } = await db.from("purchases").insert({ user_id: userId, product: LAUNCH_DEEPDIVE.product, stripe_session_id: key, amount_cents: 0 });
+  if (taken) return null;
+  const { data: r } = await db.from("readings").insert({
+    user_id: userId, kind: "fullchart", title: "Your Natal Chart Deep Dive", deliver_at: new Date().toISOString(), paid: true,
+  }).select("id").single();
+  if (!r) {
+    await db.from("purchases").delete().eq("stripe_session_id", key); // give it back so they can try again
+    return null;
+  }
+  await db.from("purchases").update({ reading_id: r.id }).eq("stripe_session_id", key);
+  return r.id;
+}
