@@ -62,8 +62,10 @@ export default function BirthForm({ endpoint, submitLabel, withRelationship = fa
         <div className="field"><label htmlFor="bf-time">Birth time</label>
           <input id="bf-time" type="time" disabled={noTime} required={!noTime} value={time ?? ""} onChange={e => setTime(e.target.value)} /></div>
       </div>
-      <div className="field"><label className="check"><input type="checkbox" checked={noTime} onChange={e => setNoTime(e.target.checked)} /> I don't know the birth time</label>
-        {noTime && <p className="hint">Without a time we skip houses, the Ascendant and the chart ruler, and the Moon may be a few degrees off.</p>}</div>
+      <div className="field"><label className="check"><input type="checkbox" checked={noTime} onChange={e => setNoTime(e.target.checked)} /> {withRelationship ? "I don't know their birth time" : "I don't know the birth time"}</label>
+        {noTime && <p className="hint">{withRelationship
+          ? "That's fine: we'll compare what can be known from their birth date and place, and leave out their Rising sign, houses and anything that changes during the day."
+          : "Without a time we skip houses, the Ascendant and the chart ruler, and the Moon may be a few degrees off."}</p>}</div>
       <div className="field suggest"><label htmlFor="bf-place">Birthplace</label>
         <input id="bf-place" required autoComplete="off" placeholder="Start typing a city" value={q}
           onChange={e => { setQ(e.target.value); setPlace(null); }} aria-autocomplete="list" />

@@ -5,6 +5,7 @@ import { ONE_TIME, OneTimeKey, QUESTION_MENU } from "@/lib/config";
 import { parseBirth } from "@/lib/validate";
 import { claimFreeSynastry, BLACK_FRIDAY, claimFreeDeepDive, LAUNCH_DEEPDIVE } from "@/lib/promo";
 import { writeNow } from "@/lib/pipeline";
+import { emilyPersonRow } from "@/lib/emily";
 
 export const maxDuration = 300; // a free (promo) reading is written right after this responds
 
@@ -47,7 +48,14 @@ export async function POST(req: Request) {
   // Usually made at sign-up already; if not, it's created while their details save
   const customerP = ensureCustomer(user, p.stripe_customer_id);
   customerP.catch(() => {}); // if we return early with an error below, a failure here isn't left unhandled
-  if (product === "synastry" && typeof body.friend_id === "string" && body.friend_id) {
+  if (product === "synastry" && body.preset === "emily") {
+    // "Run synastry with Emily": her details come from the server, never from the browser
+    const row = emilyPersonRow();
+    if (!row) return NextResponse.json({ error: "This isn't available right now." }, { status: 400 });
+    const { data: person } = await db.from("people").insert({ user_id: user.id, purchased: true, ...row }).select("id").single();
+    if (!person) return NextResponse.json({ error: "Couldn't start it. Try again." }, { status: 500 });
+    metadata.person_id = person.id;
+  } else if (product === "synastry" && typeof body.friend_id === "string" && body.friend_id) {
     // Compare charts from Saved Friends: the reading is for that saved friend, no details to re-enter
     const { data: friend } = await db.from("people").select("id").eq("id", body.friend_id).eq("user_id", user.id).eq("purchased", false).maybeSingle();
     if (!friend) return NextResponse.json({ error: "We couldn't find that friend. Go back and try again." }, { status: 404 });

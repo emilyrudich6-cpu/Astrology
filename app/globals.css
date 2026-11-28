@@ -675,3 +675,26 @@ details.dash-fold > summary { padding: 16px 0; min-height: 48px; }
 .promo-bar { margin: 0; padding: 9px 16px; text-align: center; font-size: var(--step--1); line-height: 1.4; background: var(--ink-2); border-bottom: 1px solid var(--line); color: var(--paper); }
 .promo-bar strong { color: var(--rose); font-weight: 600; }
 .promo-bar a { color: var(--orchid); white-space: nowrap; }
+
+/* "Run synastry with Emily" card on the Deep Dive results page */
+.compare-friend { margin-top: 28px; }
+.emily-card {
+  display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 24px; align-items: center;
+  margin: 18px 0 28px; padding: 22px; border-radius: 18px;
+  background: linear-gradient(160deg, #2c1236 0%, #1f0b27 100%);
+  box-shadow: inset 0 0 0 1px #4a2d5a, 0 10px 40px -18px rgba(139, 92, 198, .55);
+}
+.emily-wheel { position: relative; aspect-ratio: 1; }
+.emily-wheel::before {
+  content: ""; position: absolute; inset: -12%; border-radius: 50%; z-index: 0;
+  background: radial-gradient(circle, rgba(185, 165, 207, .32) 0%, rgba(139, 92, 198, .16) 45%, transparent 70%);
+}
+.emily-wheel > * { position: relative; z-index: 1; }
+.emily-copy h3 { font-size: var(--step-2); margin-bottom: .3em; }
+.emily-copy p { color: var(--paper); margin: 0 0 16px; }
+.btn.emily-btn { background: #d9c8f0; color: var(--orchid-ink); font-weight: 600; box-shadow: 0 0 0 1px #efe4ff inset, 0 6px 20px -8px rgba(217, 200, 240, .7); }
+@media (max-width: 640px) {
+  .emily-card { grid-template-columns: 1fr; gap: 16px; padding: 18px; }
+  .emily-wheel { width: min(240px, 72%); margin: 0 auto; }
+  .btn.emily-btn { display: block; width: 100%; text-align: center; }
+}

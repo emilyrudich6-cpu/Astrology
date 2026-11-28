@@ -36,14 +36,17 @@ function bornLine(b: BirthData) {
   return `${day} · ${t}${b.place ? ` · ${b.place.split(",")[0]}` : ""}`;
 }
 
-function profile(c: NatalChart, b: BirthData) {
+export const LIMITED_NOTE = "We used the birth details you had. Adding a birth time unlocks a more detailed comparison.";
+const NOT_SHOWN = "not shown without a birth time";
+
+function profile(c: NatalChart, b: BirthData, privateBirth = false) {
   const P = Object.fromEntries(c.planets.map(p => [p.name, p]));
-  const at = (n: string) => pr(`${P[n].position}${P[n].house ? ` (${ordinal(P[n].house)}${n === "Sun" || n === "Moon" ? " house" : ""})` : ""}`);
+  const at = (n: string) => !P[n] ? NOT_SHOWN : pr(`${P[n].position}${P[n].house ? ` (${ordinal(P[n].house)}${n === "Sun" || n === "Moon" ? " house" : ""})` : ""}`);
   const retro = c.planets.filter(p => p.retrograde).map(p => p.name);
   return {
-    name: c.name, born: bornLine(b),
+    name: c.name, born: privateBirth ? "Kept private" : bornLine(b),
     sun: at("Sun"), moon: at("Moon"),
-    rising: c.angles ? pr(c.angles[0].position) : "unknown (no birth time)",
+    rising: c.angles ? pr(c.angles[0].position) : NOT_SHOWN,
     venus: at("Venus"), mars: at("Mars"),
     bornWith: retro.length ? `${listJoin(retro)} retrograde` : "No planets retrograde",
   };
@@ -61,17 +64,45 @@ function overlay(from: NatalChart, into: NatalChart, prefix: string) {
   return pts.map((p, i) => ({ id: `${prefix}${i + 1}`, planet: p.name, where: `${signOf(p.lon)} · ${into.name}'s ${ordinal(houseOf(p.lon, cusps))}` }));
 }
 
-export function synastryCalc(me: BirthData, them: BirthData, relationship: string, now: Date) {
-  const a = natalChart(me), b = natalChart(them);
-  const syn = synastry(a, b);
-  const aspects = syn.aspects
+// Unknown birth time: the chart is worked out at both ends of the birth date (00:00 and 23:59 local), and only
+// placements, aspects and house overlays that are the same all day are kept. No Rising, no houses for that person.
+const ends = (b: BirthData) => [natalChart({ ...b, time: "00:00" }), natalChart({ ...b, time: "23:59" })].map(c => ({ ...c, angles: null, houseCusps: null })) as NatalChart[];
+function steady(c: NatalChart, variants: NatalChart[]): NatalChart {
+  const keep = c.planets.filter(p => variants.every(v => { const q = v.planets.find(x => x.name === p.name); return q && signOf(q.lon) === signOf(p.lon); }));
+  return { ...c, planets: keep };
+}
+const onlyNames = (c: NatalChart, names: Set<string>) => ({ ...c, planets: c.planets.filter(p => names.has(p.name)) });
+
+function aspectRows(a: NatalChart, b: NatalChart) {
+  return synastry(a, b).aspects
     .map(x => ({ pa: x[a.name] as string, pb: x[b.name] as string, aspect: x.aspect, orb: x.orb, major: x.major }))
     .filter(x => x.major && x.orb <= 4.5)
     // Keep contacts that involve someone's personal planets or Rising; outer-planet and Node/MC-only links only when nearly exact
     .filter(x => PERSONAL.includes(x.pa) || PERSONAL.includes(x.pb) || x.orb <= 1)
     .filter(x => !(OUTER.includes(x.pa) && OUTER.includes(x.pb)) || x.orb <= 1)
-    .filter(x => !(x.pa === "Midheaven" || x.pb === "Midheaven") || x.orb <= 1)
-    .slice(0, 16)
+    .filter(x => !(x.pa === "Midheaven" || x.pb === "Midheaven") || x.orb <= 1);
+}
+
+function steadyOverlay(from: NatalChart, fromVars: NatalChart[], into: NatalChart, intoVars: NatalChart[], prefix: string) {
+  const rows = overlay(from, into, prefix);
+  if (!rows || (fromVars.length === 1 && intoVars.length === 1)) return rows;
+  const same = rows.filter(r => fromVars.every(f => intoVars.every(i => overlay(f, i, prefix)?.some(o => o.planet === r.planet && o.where === r.where))));
+  return same.map((r, i) => ({ ...r, id: `${prefix}${i + 1}` }));
+}
+
+export function synastryCalc(me: BirthData, them: BirthData, relationship: string, now: Date, opts: { privateB?: boolean } = {}) {
+  let a = natalChart(me), b = natalChart(them);
+  // Each side as it could be across the birth day (just the one chart when the time is known)
+  let aVars = [a], bVars = [b];
+  if (!a.birth.timeKnown) { const e = ends(me); a = steady(a, e); aVars = e.map(v => onlyNames(v, new Set(a.planets.map(p => p.name)))); }
+  if (!b.birth.timeKnown) { const e = ends(them); b = steady(b, e); bVars = e.map(v => onlyNames(v, new Set(b.planets.map(p => p.name)))); }
+  const limited = !a.birth.timeKnown || !b.birth.timeKnown;
+  const key = (x: { pa: string; pb: string; aspect: string }) => `${x.pa}|${x.pb}|${x.aspect}`;
+  const holdsAllDay = (x: { pa: string; pb: string; aspect: string }) =>
+    !limited || aVars.every(av => bVars.every(bv => aspectRows(av, bv).some(y => key(y) === key(x))));
+  const aspects = aspectRows(a, b)
+    .filter(holdsAllDay)
+    .slice(0, limited ? 10 : 16)
     .map((x, i) => ({
       id: `s${i + 1}`,
       aspect: x.pa === x.pb && ["Moon", "Ascendant", "Sun", "Venus", "Mars"].includes(x.pa)
@@ -129,16 +160,17 @@ export function synastryCalc(me: BirthData, them: BirthData, relationship: strin
     charts: { a, b },
     header: {
       relationship, subtitle: SUBTITLE[relationship] ?? SUBTITLE.partner,
-      a: profile(a, me), b: profile(b, them),
-      note: [a, b].filter(c => !c.birth.timeKnown).map(c => `${c.name}'s birth time is unknown, so ${c.name}'s Rising and houses are left out and the Moon may be a few degrees off.`)
-        .concat(b.birth.timeKnown ? [`${b.name}'s Rising and house cusps depend on the ${bornLine(them).split(" · ")[1]} birth time; a few minutes either way could shift placements near a cusp.`] : []),
+      a: profile(a, me), b: profile(b, them, opts.privateB),
+      limited,
+      note: (limited ? [LIMITED_NOTE] : [])
+        .concat(b.birth.timeKnown && !opts.privateB ? [`${b.name}'s Rising and house cusps depend on the ${bornLine(them).split(" · ")[1]} birth time; a few minutes either way could shift placements near a cusp.`] : []),
       prepared: fmtDay(now),
     },
     wheels: [a, b].map(c => ({
       planets: c.planets.map(p => ({ name: p.name, lon: p.lon, retrograde: p.retrograde })),
       cusps: c.houseCusps?.map(h => h.lon) ?? null, asc: c.angles?.[0].lon ?? null,
     })),
-    aInB: overlay(a, b, "x"), bInA: overlay(b, a, "y"),
+    aInB: steadyOverlay(a, aVars, b, bVars, "x"), bInA: steadyOverlay(b, bVars, a, aVars, "y"),
     aspects,
     retro: { [a.name]: retroOf(a), [b.name]: retroOf(b) },
     keyDates: candidates.map(({ sort, ...c }) => c),
@@ -188,16 +220,18 @@ export interface SynastryText {
 }
 export interface SynastryDoc { v: "synastry1"; calc: Omit<ReturnType<typeof synastryCalc>, "charts">; text: SynastryText }
 
-export async function synastryDocReading(me: BirthData, them: BirthData, relationship: string, now = new Date()) {
-  const calc = synastryCalc(me, them, relationship, now);
+export async function synastryDocReading(me: BirthData, them: BirthData, relationship: string, now = new Date(), opts: { privateB?: boolean } = {}) {
+  const calc = synastryCalc(me, them, relationship, now, opts);
   const { charts, ...shown } = calc;
   const { a, b } = charts;
-  const brief = (c: NatalChart) => ({ bigThree: c.bigThree, planets: c.planets.map(p => ({ name: p.name, position: p.position, house: p.house, retrograde: p.retrograde })), angles: c.angles?.map(x => ({ name: x.name, position: x.position })), warnings: c.warnings });
+  const limited = shown.header.limited;
+  // With an unknown birth time the Big Three summary could include a Moon or Rising that isn't certain, so it's left out
+  const brief = (c: NatalChart) => ({ ...(c.birth.timeKnown ? { bigThree: c.bigThree } : { birthTimeUnknown: true }), planets: c.planets.map(p => ({ name: p.name, position: p.position, house: p.house, retrograde: p.retrograde })), angles: c.angles?.map(x => ({ name: x.name, position: x.position })), warnings: c.warnings });
   const text = await writeJSON<SynastryText>(SYSTEM,
-    `Write the synastry reading for ${a.name} (the member) and ${b.name}. Relationship: ${relationship}. "aInB" rows are ${a.name}'s planets in ${b.name}'s houses ('feel' is how it feels to ${b.name}); "bInA" rows are ${b.name}'s planets in ${a.name}'s houses ('feel' is how it feels to ${a.name}). Today is ${shown.header.prepared}.`,
+    `Write the synastry reading for ${a.name} (the member) and ${b.name}. Relationship: ${relationship}. "aInB" rows are ${a.name}'s planets in ${b.name}'s houses ('feel' is how it feels to ${b.name}); "bInA" rows are ${b.name}'s planets in ${a.name}'s houses ('feel' is how it feels to ${a.name}). Today is ${shown.header.prepared}.${limited ? " One birth time is unknown, so this is a shorter comparison: keep every text brief, use only the placements and rows given, and never mention a Rising sign, houses or any planet that isn't listed for that person." : ""}`,
     { relationship, [a.name]: brief(a), [b.name]: brief(b), aInB: shown.aInB, bInA: shown.bInA, aspectRows: shown.aspects,
       natalRetrogrades: shown.retro, keyDateCandidates: shown.keyDates },
-    schema, 9000,
+    schema, limited ? 6000 : 9000,
     { aInB: shown.aInB?.map(r => r.id) ?? [], bInA: shown.bInA?.map(r => r.id) ?? [], aspects: shown.aspects.map(r => r.id),
       top5: shown.aspects.slice(0, 5).map(r => r.id), keyDates: shown.keyDates.slice(0, 4).map(k => k.id) });
   const doc: SynastryDoc = { v: "synastry1", calc: shown, text };

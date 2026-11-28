@@ -1,5 +1,6 @@
 // Writes readings ahead of time and releases them on their surprise delivery moment.
 import { supabaseAdmin } from "./supabase";
+import { isEmily } from "./emily";
 import { natalReading, monthlyTimeline, questionAnswer, yearAheadTimeline } from "./readings";
 import { fullChartReading } from "./fullchart";
 import { synastryDocReading } from "./synastry-doc";
@@ -75,7 +76,7 @@ export async function generateReading(id: string) {
     else {
       const { data: person } = await db.from("people").select("*").eq("id", row.person_id).single();
       if (!person) throw new Error("Saved person was removed");
-      out = await synastryDocReading(me, birthFromRow(person), person.relationship, asOf);
+      out = await synastryDocReading(me, birthFromRow(person), person.relationship, asOf, { privateB: isEmily(person) });
     }
     await db.from("readings").update({ status: "ready", title: out.title, body: out.body, error: null }).eq("id", id);
   } catch (e: any) {

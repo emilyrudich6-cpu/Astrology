@@ -14,9 +14,10 @@ export function CheckoutButton({ tier, label, interval = "month", ghost }: { tie
   const [busy, setBusy] = useState(false);
   return <button className={ghost ? "btn ghost" : "btn"} disabled={busy} onClick={async () => { setBusy(true); if (!(await go("/api/checkout", { tier, interval }))) setBusy(false); }}>{busy ? OPENING : label}</button>;
 }
-export function BuyButton({ product, label, friendId }: { product: string; label: string; friendId?: string }) {
+export function BuyButton({ product, label, friendId, preset, className }: { product: string; label: string; friendId?: string; preset?: string; className?: string }) {
   const [busy, setBusy] = useState(false);
-  return <button className={friendId ? "btn brass primary" : "btn ghost"} disabled={busy} onClick={async () => { setBusy(true); if (!(await go("/api/buy", friendId ? { product, friend_id: friendId } : { product }))) setBusy(false); }}>{busy ? (label.endsWith("Free") ? "Starting your reading…" : OPENING) : label}</button>;
+  const body = friendId ? { product, friend_id: friendId } : preset ? { product, preset } : { product };
+  return <button className={className ?? (friendId || preset ? "btn brass primary" : "btn ghost")} disabled={busy} onClick={async () => { setBusy(true); if (!(await go("/api/buy", body))) setBusy(false); }}>{busy ? (label.endsWith("Free") ? "Starting your reading…" : OPENING) : label}</button>;
 }
 export function ManageBillingButton() {
   const [busy, setBusy] = useState(false);
