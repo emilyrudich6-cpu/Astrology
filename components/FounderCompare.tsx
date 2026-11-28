@@ -16,11 +16,11 @@ const KIND: Record<string, string> = { friend: "as friends", partner: "as partne
 export default function FounderCompare({ fullCta }: { fullCta: string }) {
   const [open, setOpen] = useState(false);
   const [res, setRes] = useState<Preview | null>(null);
-  if (!open) return <button type="button" className="btn brass primary" onClick={() => setOpen(true)}>Compare with mine</button>;
+  if (!open) return <button type="button" className="btn hot-pink" onClick={() => setOpen(true)}>Compare with mine</button>;
   if (!res) return (
     <div className="founder-form">
       <h3>Your birth details</h3>
-      <BirthForm endpoint="/api/free/founder" askWho submitLabel="Compare with mine" onResult={j => setRes(j as Preview)} />
+      <BirthForm endpoint="/api/free/founder" askWho submitLabel="Compare with mine" noTimeHint="You can still compare. Your reading will have a little less detail." onResult={j => setRes(j as Preview)} />
     </div>
   );
   return (
@@ -42,7 +42,7 @@ export default function FounderCompare({ fullCta }: { fullCta: string }) {
         </>
       )}
       {res.note.map((n, i) => <p key={i} className="hint">{n}</p>)}
-      <p className="hint">A preview, for entertainment and self-reflection. The founder's birth details stay private.</p>
+      <p className="hint">A preview, for entertainment and self-reflection.</p>
       <div className="duo-cta">
         <Link className="btn brass primary" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{fullCta}</Link>
         <p className="hint"><button type="button" className="linklike" onClick={() => setRes(null)}>Change my answer</button></p>

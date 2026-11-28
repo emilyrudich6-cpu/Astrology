@@ -8,6 +8,7 @@ import { CheckoutButton, ManageBillingButton, BuyButton } from "@/components/Bil
 import BuyCompatibility from "@/components/BuyCompatibility";
 import { planUsedThisMonth, allowanceStart } from "@/lib/quota";
 import { monthThemes } from "@/lib/month-ahead";
+import { memberPerks } from "@/lib/plans";
 import { currentOffer } from "@/lib/stripe";
 import AutoRefresh from "@/components/AutoRefresh";
 import StartFullChart from "@/components/StartFullChart";
@@ -71,10 +72,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const bonusUntil = profile.tier === "free" && profile.bonus_timeline_until && new Date(profile.bonus_timeline_until) > new Date()
     ? new Date(profile.bonus_timeline_until) : null;
   const askedThisMonth = await planUsedThisMonth(user.id, profile.timezone, "question", profile.stripe_subscription_id);
-  const compatThisMonth = tier.compatPerMonth ? await planUsedThisMonth(user.id, profile.timezone, "synastry", profile.stripe_subscription_id) : 0;
-  const periodStart = tier.compatPerMonth ? await allowanceStart(profile.stripe_subscription_id, profile.timezone) : "";
+  // Members on the original $18 plan keep their original perks
+  const perks = await memberPerks(profile);
+  const compatThisMonth = perks.compatPerMonth ? await planUsedThisMonth(user.id, profile.timezone, "synastry", profile.stripe_subscription_id) : 0;
+  const periodStart = perks.compatPerMonth ? await allowanceStart(profile.stripe_subscription_id, profile.timezone) : "";
   // The allowance renews on the member's billing day
-  const renews = tier.compatPerMonth ? (() => { const d = new Date(periodStart); d.setUTCMonth(d.getUTCMonth() + 1); return d.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: profile.timezone }); })() : undefined;
+  const renews = perks.compatPerMonth ? (() => { const d = new Date(periodStart); d.setUTCMonth(d.getUTCMonth() + 1); return d.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: profile.timezone }); })() : undefined;
   const ahead = profile.tier !== "free" ? monthThemes(birthFromRow(profile)) : [];
   const { data: people } = await db.from("people").select("id,name,relationship,birth_date,birth_time,birth_place,latitude,longitude,timezone")
     .eq("user_id", user.id).eq("purchased", false).order("created_at");
@@ -173,7 +176,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <section className="panel" id="friends" style={{ marginTop: 32 }}>
           <h3>{ONE_TIME.synastry.label}</h3>
           <p className="hint">{ONE_TIME.synastry.blurb} <Link href="/synastry">See an example</Link></p>
-          {tier.compatPerMonth === 0 && compat && can.synastry && <BuyCompatibility price={compat.price} />}
+          {perks.compatPerMonth === 0 && compat && can.synastry && <BuyCompatibility price={compat.price} />}
           {/* Friends (invites, permissions, friend synastry, North Node Connections and saved charts) live in one place */}
           <p><Link className="btn" href="/friends">Open Friends</Link></p>
           <p className="hint">Invite friends, choose who can compare charts with you{friends.length ? `, and see your ${friends.length} saved chart${friends.length === 1 ? "" : "s"}` : ""}. {TIERS.deep.label} members also get full synastry with friends and North Node Connections.</p>
@@ -220,8 +223,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <>
               <p className="hint">You're a member{profile.tier === "timeline" ? " on the earlier Timeline plan" : ""}. Your timeline update and insights arrive in Your readings on surprise days.</p>
               {profile.tier === "timeline" && can.deep && <div style={{ marginBottom: 10 }}><CheckoutButton tier="deep" label={`Switch to ${TIERS.deep.label}, ${monthly}`} /></div>}
-              {tier.questionsPerMonth > 0 && (
-                <AskQuestion menu={QUESTION_MENU} remaining={Math.max(0, tier.questionsPerMonth - askedThisMonth)} perMonth={tier.questionsPerMonth}
+              {perks.questionsPerMonth > 0 && (
+                <AskQuestion menu={QUESTION_MENU} remaining={Math.max(0, perks.questionsPerMonth - askedThisMonth)} perMonth={perks.questionsPerMonth}
                   buyPrice={ONE_TIME.question.enabled ? ONE_TIME.question.price : undefined} />
               )}
               <ManageBillingButton />

@@ -68,7 +68,8 @@ export const ONE_TIME: Record<OneTimeKey, {
     stripeLookupKey: "synastry_full_899", // $8.99 for everyone (earlier prices: "compat_v2" $19, "compat_regular" $11.11)
   },
   question: { enabled: false, label: "Single question", price: "$9", blurb: "Pick one question from the menu and get your answer in minutes.", stripeLookupKey: "one_question" },
-  extra: { enabled: false, membersOnly: true, label: "Extra synastry reading", price: "$3.99", blurb: "One more synastry reading this month, beyond the 2 in your plan.", stripeLookupKey: "compat_extra" },
+  extra: { enabled: true, membersOnly: true, // only members on the original $18 plan (see lib/plans.ts)
+     label: "Extra synastry reading", price: "$3.99", blurb: "One more synastry reading this month, beyond the 2 in your plan.", stripeLookupKey: "compat_extra" },
   // Sold as "Upcoming Transits", in a small dropdown under the Deep Dive
   yearahead: { enabled: true, label: "Upcoming Transits", price: "$7.77", cta: "Explore your transits", blurb: "Your next 12 months: every major transit peak date, grouped into themes and windows.", stripeLookupKey: "yearahead_v2" },
   // The long personalized report (angles, planets, aspects, houses, timeline). Stored as a "fullchart" reading.

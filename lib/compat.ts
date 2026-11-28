@@ -5,6 +5,7 @@ import { TIERS, Tier } from "./config";
 import { planUsedThisMonth } from "./quota";
 import { writeNow } from "./pipeline";
 import { isWho } from "./relationship";
+import { memberPerks } from "./plans";
 
 export type CompatResult = { ok: true; started: true } | { ok: true; needsExtra: true; personId: string } | { ok: false; error: string; status: number };
 
@@ -12,7 +13,7 @@ export type CompatResult = { ok: true; started: true } | { ok: true; needsExtra:
 export async function startIncludedReading(userId: string, personId: string, relationship?: string): Promise<CompatResult> {
   const db = supabaseAdmin();
   const { data: p } = await db.from("profiles").select("tier,timezone,stripe_subscription_id").eq("id", userId).single();
-  const perMonth = p ? TIERS[p.tier as Tier].compatPerMonth : 0;
+  const perMonth = p ? (await memberPerks(p)).compatPerMonth : 0;
   if (!perMonth) return { ok: false, error: "Synastry readings with Your People are part of Vertex Point Monthly.", status: 403 };
   const { data: person } = await db.from("people").select("id,name").eq("id", personId).eq("user_id", userId).maybeSingle();
   if (!person) return { ok: false, error: "We couldn't find that person.", status: 404 };

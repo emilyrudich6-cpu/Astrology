@@ -42,7 +42,7 @@ export default function SynastryView({ doc }: { doc: SynastryDoc }) {
         </table>
       </div>
 
-      <section className="doc-section">
+      <section className="doc-section" id="syn-vibe">
         <h2>The vibe in one breath</h2>
         <Rich text={t.vibe} />
         {t.top5?.length > 0 && (
@@ -58,7 +58,7 @@ export default function SynastryView({ doc }: { doc: SynastryDoc }) {
       </section>
 
       {(c.aInB || c.bInA) && (
-        <section className="doc-section">
+        <section className="doc-section" id="syn-houses">
           <h2>Side by side: who lands in whose house</h2>
           <p className="doc-intro">The house is the part of life the other person lights up.</p>
           {c.aInB && <><h3 className="doc-h3">{A.name}'s planets in {B.name}'s chart</h3>{overlayTable(c.aInB, t.aInB, B.name, A.name)}</>}
@@ -66,7 +66,7 @@ export default function SynastryView({ doc }: { doc: SynastryDoc }) {
         </section>
       )}
 
-      <section className="doc-section">
+      <section className="doc-section" id="syn-aspects">
         <h2>The aspects that matter</h2>
         <p className="doc-intro">Tightest first. A smaller orb means a louder, more constant effect.</p>
         <div className="doc-aspects">
@@ -93,7 +93,7 @@ export default function SynastryView({ doc }: { doc: SynastryDoc }) {
       )}
 
       {t.keyDates?.length > 0 && (
-        <section className="doc-section">
+        <section className="doc-section" id="syn-dates">
           <h2>The next key dates</h2>
           <div className="doc-table-wrap">
             <table className="doc-table">

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { currentUser, supabaseAdmin } from "@/lib/supabase";
 import { offer, availability, OfferKey } from "@/lib/offers";
 import { TIERS } from "@/lib/config";
+import { memberPerks } from "@/lib/plans";
 import OfferSummary from "@/components/OfferSummary";
 import StripePreconnect from "@/components/StripePreconnect";
 import BirthForm from "@/components/BirthForm";
@@ -26,7 +27,7 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
   const user = await currentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(here)}`);
   const db = supabaseAdmin();
-  const { data: profile } = await db.from("profiles").select("birth_date,tier,name").eq("id", user.id).maybeSingle();
+  const { data: profile } = await db.from("profiles").select("birth_date,tier,name,stripe_subscription_id").eq("id", user.id).maybeSingle();
   if (!profile?.birth_date) redirect(`/onboarding?next=${encodeURIComponent(here)}`);
   const ok = (await availability())[o.key];
   // Black Friday: their first synastry reading is free (no card needed)
@@ -58,7 +59,7 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
         <p>This reading isn't available to buy right now. Please check back soon.</p>
       ) : product === "synastry" ? (
         <>
-          {TIERS[profile.tier as keyof typeof TIERS]?.compatPerMonth > 0 && (
+          {(await memberPerks(profile)).compatPerMonth > 0 && (
             <p className="hint">Your Vertex Point Monthly plan includes compatibility readings each month. <Link href="/dashboard#friends">Use one from Saved Friends</Link> instead of paying.</p>
           )}
           <p>{o.blurb} <Link href="/synastry">See an example</Link>.</p>

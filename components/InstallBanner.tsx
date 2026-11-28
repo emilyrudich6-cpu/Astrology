@@ -9,7 +9,6 @@ type InstallPrompt = Event & { prompt: () => Promise<void> };
 
 export default function InstallBanner() {
   const [closed, setClosed] = useState(false);
-  const [open, setOpen] = useState(false);
   const [device, setDevice] = useState<Device>("desktop");
   const [native, setNative] = useState<InstallPrompt | null>(null);
   useEffect(() => {
@@ -21,18 +20,18 @@ export default function InstallBanner() {
   }, []);
   if (closed) return null;
   async function add() {
-    if (native) { await native.prompt().catch(() => {}); setNative(null); return; }
-    setOpen(o => !o);
+    if (native) { await native.prompt().catch(() => {}); setNative(null); }
   }
   return (
-    <div className="install-banner" role="region" aria-label="Get the app">
+    <div className="install-banner small" role="region" aria-label="Save to Home Screen">
       <div className="install-row">
-        <img src="/apple-touch-icon.png" alt="" width={36} height={36} className="install-icon" />
-        <p className="install-title">Download the Vertex Point app</p>
-        <button type="button" className="btn small install-btn" aria-expanded={open} onClick={add}>Add to Home Screen</button>
+        <div className="install-text">
+          <p className="install-title">Want to save Vertex Point to your Home Screen? <span className="emoji" aria-hidden="true">✨</span></p>
+          <p className="install-steps">In Safari, tap Share → Add to Home Screen → Add. If Share is tucked away, tap the three dots first.</p>
+        </div>
+        {native && <button type="button" className="btn small install-btn" onClick={add}>Add</button>}
         <button type="button" className="install-x" aria-label="Close" onClick={() => setClosed(true)}>×</button>
       </div>
-      {open && <p className="install-steps" role="status">{installSteps(device, "Vertex Point")}</p>}
     </div>
   );
 }

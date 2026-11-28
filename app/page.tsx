@@ -4,7 +4,7 @@ import { BRAND } from "@/lib/config";
 import { ONE_TIME_OFFERS, MONTHLY, availability } from "@/lib/offers";
 import NewsletterSignup from "@/components/NewsletterSignup";
 import InstallBanner from "@/components/InstallBanner";
-import { LAUNCH_DEEPDIVE } from "@/lib/promo";
+import { LAUNCH_DEEPDIVE, blackFridayLive, BLACK_FRIDAY } from "@/lib/promo";
 
 export const revalidate = 3600;
 
@@ -20,7 +20,7 @@ function Orbits() {
 export default async function Home() {
   const available = await availability();
   return (
-    <>
+    <div className="home-stars">
       <InstallBanner />
       <InvitedBanner />
       <section className="wrap hero">
@@ -29,12 +29,17 @@ export default async function Home() {
           <p className="sub">Get to know what the rest of the sky says about you.</p>
           <p className="support">Explore a comprehensive astrological chart based on the sky at the time and place you were born.</p>
           <div className="hero-actions">
-            <div className="free-row">
-              <Link className="btn primary" href="/chart">Get my free chart</Link>
-              <span className="free-note">Free · <span className="nowrap">No account needed</span></span>
+            <div className="hero-cta">
+              <Link className="btn primary" href="/chart">Get my basic chart free</Link>
+              <span className="hero-note">No account needed</span>
             </div>
-            {LAUNCH_DEEPDIVE.on && available.deepdive && <Link className="btn ghost compare-two" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>{LAUNCH_DEEPDIVE.cta}</Link>}
-            <Link className="btn ghost compare-two" href="/synastry">Compare two charts</Link>
+            {LAUNCH_DEEPDIVE.on && available.deepdive && (
+              <div className="hero-cta">
+                <Link className="btn ghost" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>Claim my astrological Deep Dive</Link>
+                {blackFridayLive() && <span className="hero-note">Free through {BLACK_FRIDAY.endsLabel}</span>}
+              </div>
+            )}
+            <div className="hero-cta"><Link className="btn hot-pink" href="/synastry">Compare two charts</Link></div>
           </div>
         </div>
         <div className="hero-side">
@@ -59,7 +64,7 @@ export default async function Home() {
           <Orbits />
           <h2>Now meet their chart ♡</h2>
           <p>A synastry reading puts both charts side by side: attraction, communication, friction and the patterns you keep repeating.</p>
-          <Link className="btn ghost small" href="/synastry">See an example</Link>
+          <Link className="btn ghost small" href="/synastry?example=1#example">See an example</Link>
         </div>
       </section>
 
@@ -90,7 +95,7 @@ export default async function Home() {
               <li key={o.key}>
                 <div className="plan-main">
                   <p className="plan-name">{o.label}</p>
-                  <p className="plan-blurb">{o.blurb}{o.key === "synastry" && <> <Link href="/synastry">See an example</Link></>}{o.key === "deepdive" && <> <Link href="/deep-dive">See an example</Link></>}</p>
+                  <p className="plan-blurb">{o.blurb}{o.key === "synastry" && <> <Link href="/synastry?example=1#example">See an example</Link></>}{o.key === "deepdive" && <> <Link href="/deep-dive">See an example</Link></>}</p>
                 </div>
                 <p className="plan-price">{o.priceLine}</p>
                 {available[o.key]
@@ -117,6 +122,6 @@ export default async function Home() {
       <section className="wrap block">
         <NewsletterSignup source="home" />
       </section>
-    </>
+    </div>
   );
 }

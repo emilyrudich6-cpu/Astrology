@@ -4,12 +4,14 @@ import WhoIsThis from "./WhoIsThis";
 
 type Place = { label: string; latitude: number; longitude: number; timezone: string };
 
-export default function BirthForm({ endpoint, submitLabel, withRelationship = false, askWho = false, theirs = false, onCollect, initial, onDone, onResult, extra, nameLabel, defaultRelationship = "partner" }: {
+export default function BirthForm({ endpoint, submitLabel, withRelationship = false, askWho = false, theirs = false, noTimeHint, onCollect, initial, onDone, onResult, extra, nameLabel, defaultRelationship = "partner" }: {
   endpoint: string; submitLabel: string; withRelationship?: boolean; extra?: Record<string, string>;
   /** Synastry: after the details, ask "Who is this to you?" (Friend · Partner · Family) before anything is written */
   askWho?: boolean; onResult?: (j: any) => void;
   /** The form is for someone else's details (changes "my birth time" to "their birth time") */
   theirs?: boolean;
+  /** What to say when "I don't know my birth time" is ticked (defaults to the technical note) */
+  noTimeHint?: string;
   /** Collect the details without sending them anywhere (the next step sends them) */
   onCollect?: (data: Record<string, unknown>) => void;
   nameLabel?: string; defaultRelationship?: string;
@@ -87,7 +89,7 @@ export default function BirthForm({ endpoint, submitLabel, withRelationship = fa
           <input id="bf-time" type="time" disabled={noTime} required={!noTime} value={time ?? ""} onChange={e => setTime(e.target.value)} /></div>
       </div>
       <div className="field"><label className="check"><input type="checkbox" checked={noTime} onChange={e => setNoTime(e.target.checked)} /> {withRelationship || theirs ? "I don't know their birth time" : "I don't know my birth time"}</label>
-        {noTime && <p className="hint">{withRelationship || theirs
+        {noTime && <p className="hint">{noTimeHint ? noTimeHint : withRelationship || theirs
           ? "That's fine: we'll compare what can be known from their birth date and place, and leave out their Rising sign, houses and anything that changes during the day."
           : "Without a time we skip houses, the Ascendant and the chart ruler, and the Moon may be a few degrees off."}</p>}</div>
       <div className="field suggest"><label htmlFor="bf-place">Birthplace</label>

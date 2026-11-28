@@ -19,8 +19,9 @@ export const metadata: Metadata = {
 };
 
 // A fictional pair, clearly labeled. Their charts are calculated live; the written example below was based on these calculations.
-const MARA = { name: "Mara", date: "1993-04-17", time: "21:15", timezone: "America/Los_Angeles", latitude: 45.5152, longitude: -122.6784, place: "Portland" };
-const THEO = { name: "Theo", date: "1991-10-02", time: "07:40", timezone: "America/Chicago", latitude: 41.8781, longitude: -87.6298, place: "Chicago" };
+import { MARA, THEO, exampleDoc } from "@/lib/example-synastry";
+import SynastryView from "@/components/reading/SynastryView";
+import { after } from "next/server";
 
 const SECTIONS: { id: string; title: string; body: string[] }[] = [
   { id: "attraction", title: "Attraction", body: [
@@ -51,7 +52,8 @@ async function Invite() {
   return <InviteCard link={inviteLink(code)} state={await inviteStatus(user.id)} />;
 }
 
-export default async function TwoOfYou() {
+export default async function TwoOfYou({ searchParams }: { searchParams: Promise<{ example?: string }> }) {
+  const { example: openExample } = await searchParams;
   const a = natalChart(MARA), b = natalChart(THEO);
   const top = synastry(a, b).aspects.filter((x: any) => x.major).sort((x: any, y: any) => x.orb - y.orb).slice(0, 6);
   const wheel = (c: typeof a, label: string) => (
@@ -62,25 +64,27 @@ export default async function TwoOfYou() {
   const free = blackFridayLive();
   const ctaLabel = free ? `${offer.cta} · Free for Black Friday` : `${offer.cta} · ${offer.price}`;
   const signedIn = !!(await currentUser());
+  // The full example is the real report, written once and saved; until then the short example shows
+  const doc = await exampleDoc();
+  if (!doc && process.env.CRON_SECRET && process.env.NEXT_PUBLIC_SITE_URL) {
+    const site = process.env.NEXT_PUBLIC_SITE_URL, secret = process.env.CRON_SECRET;
+    after(() => fetch(`${site}/api/example/synastry`, { method: "POST", headers: { authorization: `Bearer ${secret}` }, signal: AbortSignal.timeout(5000) }).catch(() => {}));
+  }
   return (
     <div className="duo">
       <section className="narrow duo-hero">
         <p className="duo-kicker">Synastry Reading</p>
-        <h1>Now meet their chart <span className="rose">♡</span></h1>
-        <p className="support">Your chart next to theirs, calculated to the minute: what pulls you together, how you talk, where you rub, the pattern you keep repeating, and the dates your timelines line up.</p>
-        <div className="duo-wheels" aria-label="Two charts overlapping">
+        <h1>Now meet their chart <span className="emoji" role="img" aria-label="heart on fire">❤️‍🔥</span></h1>
+        <p className="support">Your chart next to theirs, calculated to the minute: what pulls you together, how you talk, where you rub, and the dates your timelines line up.</p>
+        <ul className="duo-labels" aria-label="Works for any kind of connection">
+          <li>Family</li><li>Friends</li><li>Attraction</li><li>Romance</li>
+        </ul>
+        <div className="duo-wheels compact" aria-label="Two charts overlapping">
           <div className="w1">{wheel(a, "Mara's chart (fictional)")}</div>
           <div className="w2">{wheel(b, "Theo's chart (fictional)")}</div>
         </div>
-        <figure className="duo-insight">
-          <figcaption>From Mara &amp; Theo&apos;s example reading <span>(fictional)</span></figcaption>
-          <blockquote>Her Aries Sun trines his Venus in Leo, less than a degree from exact: he admires her nerve, and she lights up around his warmth.</blockquote>
-        </figure>
-        <nav className="duo-jump" aria-label="Jump to a part of the example">
-          <a href="#attraction">Attraction</a><a href="#friction">Friction</a><a href="#timelines">When your timelines line up</a>
-        </nav>
-        <div className="duo-cta">
-          <p className="duo-offer">Their timelines line up <strong>mid-November 2026 to mid-January 2027</strong> and again in <strong>late June to July 2027</strong>. Yours shows the dates for the two of you.</p>
+
+        <div className="duo-cta bubble">
           {/* Public sample: display names and this excerpt only */}
           <figure className="sample-card" id="first">
             <figcaption>Sample reading</figcaption>
@@ -90,41 +94,62 @@ export default async function TwoOfYou() {
           </figure>
           <FirstConnection signedIn={signedIn} fullCta={ctaLabel} />
           <p className="hint">Free: one real connection between two charts, with the aspect and exact orb. No account needed to see it.</p>
-          <p style={{ marginTop: 14 }}><Link className="btn ghost" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{ctaLabel}</Link></p>
+          <p style={{ marginTop: 14 }}><Link className="btn hot-pink" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{ctaLabel}</Link></p>
           {free && <p className="hint"><strong>Black Friday:</strong> your first Full Synastry is free (usually {offer.price}). One per account, through {BLACK_FRIDAY.endsLabel}. No card needed.</p>}
           <p className="hint">Full Synastry is {offer.price}, one time per pair, and saved so you can reopen it any time. Or join <Link href="/#plans">{TIERS.deep.label}, {TIERS.deep.price.replace(" / ", "/")}</Link> for short Synastry and Destiny Connections with every friend who opts in.</p>
-          <p className="hint"><a href="#example">Read the full example reading ↓</a></p>
         </div>
       </section>
 
       {emilyReady() && (
-        <section className="narrow duo-founder" id="founder">
-          <h2>Or compare your chart with mine</h2>
-          <p className="support">I already put my chart in. Enter only your own birth details and see how we line up. Free, no account needed. My birth details stay private.</p>
-          <FounderCompare fullCta={free ? "Compare with someone in your life · Free" : `Compare with someone in your life · ${offer.price}`} />
+        <section className="narrow" id="founder">
+          <div className="bubble founder-card">
+            <h2>Don&apos;t know their birthday?</h2>
+            <p className="support">That&apos;s okay. You can compare with mine. My chart is already here. Enter your own birth details and see if we get along.</p>
+            <p className="founder-free">Free, no account needed</p>
+            <FounderCompare fullCta={free ? "Compare with someone in your life · Free" : `Compare with someone in your life · ${offer.price}`} />
+            <p className="founder-sign">Emily, founder of Vertex Point</p>
+          </div>
         </section>
       )}
 
       <section className="narrow duo-example" id="example">
-        <p className="duo-label">Example reading. Mara and Theo are fictional, and so are their birth details.</p>
-        <h2>Mara & Theo</h2>
-        <p className="hint">Mara: {a.bigThree.sun.replace(/^\S+\s/, "")} Sun, {a.bigThree.moon.replace(/^\S+\s/, "")} Moon, {a.bigThree.ascendant.replace(/^\S+\s/, "")} Rising. Theo: {b.bigThree.sun.replace(/^\S+\s/, "")} Sun, {b.bigThree.moon.replace(/^\S+\s/, "")} Moon, {b.bigThree.ascendant.replace(/^\S+\s/, "")} Rising.</p>
-        {SECTIONS.map(s => (
-          <article key={s.title} id={s.id} className="duo-sec">
-            <h3>{s.title}</h3>
-            {s.body.map((p, i) => <p key={i}>{p}</p>)}
-          </article>
-        ))}
-        <details className="full">
-          <summary>See their closest connections</summary>
-          <table className="data">
-            <thead><tr><th>Mara</th><th>Aspect</th><th>Theo</th><th>Orb</th></tr></thead>
-            <tbody>{top.map((x: any, i: number) => <tr key={i}><td>{x.Mara}</td><td>{x.aspect}</td><td>{x.Theo}</td><td>{x.orb}°</td></tr>)}</tbody>
-          </table>
+        <details className="example-fold" open={openExample === "1"}>
+          <summary><span className="btn hot-pink">See a full example reading</span></summary>
+          <p className="duo-label">Example reading. Mara and Theo are fictional, and so are their birth details.</p>
+          <figure className="duo-insight">
+            <figcaption>From Mara &amp; Theo&apos;s reading <span>(fictional)</span></figcaption>
+            <blockquote>Her Aries Sun trines his Venus in Leo, less than a degree from exact: he admires her nerve, and she lights up around his warmth.</blockquote>
+          </figure>
+          <nav className="duo-jump" aria-label="Jump to a part of the example">
+            {doc ? <><a href="#syn-vibe">The vibe</a><a href="#syn-houses">Whose houses</a><a href="#syn-aspects">The aspects</a><a href="#syn-dates">Key dates</a></>
+              : <><a href="#attraction">Attraction</a><a href="#friction">Friction</a><a href="#timelines">When your timelines line up</a></>}
+          </nav>
+          <p className="duo-offer">Their timelines line up <strong>mid-November 2026 to mid-January 2027</strong> and again in <strong>late June to July 2027</strong>. Yours shows the dates for the two of you.</p>
+          {doc ? (
+            <div className="example-report"><SynastryView doc={doc} /></div>
+          ) : (
+            <>
+              <h2>Mara &amp; Theo</h2>
+              <p className="hint">Mara: {a.bigThree.sun.replace(/^\S+\s/, "")} Sun, {a.bigThree.moon.replace(/^\S+\s/, "")} Moon, {a.bigThree.ascendant.replace(/^\S+\s/, "")} Rising. Theo: {b.bigThree.sun.replace(/^\S+\s/, "")} Sun, {b.bigThree.moon.replace(/^\S+\s/, "")} Moon, {b.bigThree.ascendant.replace(/^\S+\s/, "")} Rising.</p>
+              {SECTIONS.map(s => (
+                <article key={s.title} id={s.id} className="duo-sec">
+                  <h3>{s.title}</h3>
+                  {s.body.map((p, i) => <p key={i}>{p}</p>)}
+                </article>
+              ))}
+              <details className="full">
+                <summary>See their closest connections</summary>
+                <table className="data">
+                  <thead><tr><th>Mara</th><th>Aspect</th><th>Theo</th><th>Orb</th></tr></thead>
+                  <tbody>{top.map((x: any, i: number) => <tr key={i}><td>{x.Mara}</td><td>{x.aspect}</td><td>{x.Theo}</td><td>{x.orb}°</td></tr>)}</tbody>
+                </table>
+              </details>
+            </>
+          )}
+          <div className="duo-cta" style={{ marginTop: 30 }}>
+            <Link className="btn hot-pink" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{ctaLabel}</Link>
+          </div>
         </details>
-        <div className="duo-cta" style={{ marginTop: 30 }}>
-          <Link className="btn brass primary" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{ctaLabel}</Link>
-        </div>
       </section>
       <div className="narrow" style={{ paddingBottom: 40 }}><Invite /></div>
     </div>

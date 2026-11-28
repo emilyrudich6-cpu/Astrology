@@ -7,6 +7,7 @@ import { claimFreeSynastry, BLACK_FRIDAY, claimFreeDeepDive, LAUNCH_DEEPDIVE } f
 import { writeNow } from "@/lib/pipeline";
 import { emilyPersonRow } from "@/lib/emily";
 import { isWho } from "@/lib/relationship";
+import { memberPerks } from "@/lib/plans";
 import { compareAccess, CLOSED_REASON, pairKey } from "@/lib/friendships";
 
 export const maxDuration = 300; // a free (promo) reading is written right after this responds
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
   const db = supabaseAdmin();
   const [price, { data: p }] = await Promise.all([
     ONE_TIME[product]?.enabled && process.env.STRIPE_SECRET_KEY ? currentOffer(product).then(o => (o ? priceIdForLookupKey(o.lookupKey) : undefined)) : Promise.resolve(undefined),
-    db.from("profiles").select("stripe_customer_id,birth_date,birth_time,latitude,longitude,timezone,tier").eq("id", user.id).single(),
+    db.from("profiles").select("stripe_customer_id,stripe_subscription_id,birth_date,birth_time,latitude,longitude,timezone,tier").eq("id", user.id).single(),
   ]);
   if (!p?.birth_date) return NextResponse.json({ error: "Add your birth details first." }, { status: 400 });
 
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
   }
 
   if (!price) return NextResponse.json({ error: "This isn't available right now." }, { status: 400 });
-  if (ONE_TIME[product].membersOnly && p.tier !== "deep") return NextResponse.json({ error: "Extra readings are for Vertex Point Monthly members." }, { status: 403 });
+  if (ONE_TIME[product].membersOnly && !(await memberPerks(p)).extras) return NextResponse.json({ error: "Extra readings are part of the original Vertex Point Monthly plan." }, { status: 403 });
 
   const metadata: Record<string, string> = { user_id: user.id, product };
   if (product === "question") {

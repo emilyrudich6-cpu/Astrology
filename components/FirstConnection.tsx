@@ -25,7 +25,7 @@ export default function FirstConnection({ signedIn, fullCta }: { signedIn: boole
     setSaving(false); setMsg(j.error ?? "That didn't save. Try again.");
   }
 
-  if (!open) return <button type="button" className="btn brass primary" onClick={() => setOpen(true)}>Reveal my first connection · Free</button>;
+  if (!open) return <button type="button" className="btn hot-pink" onClick={() => setOpen(true)}>Reveal my first connection · Free</button>;
   if (res?.result) {
     const r = res.result;
     return (

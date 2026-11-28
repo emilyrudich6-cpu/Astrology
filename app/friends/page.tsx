@@ -11,6 +11,7 @@ import { bigThree, SAVED_FRIENDS_MAX } from "@/lib/friends";
 import { currentOffer } from "@/lib/stripe";
 import { planUsedThisMonth, allowanceStart } from "@/lib/quota";
 import { natalChart } from "@/lib/engine/natal";
+import { memberPerks } from "@/lib/plans";
 import { localDay, pairTodayLine } from "@/lib/today";
 import SavedFriends from "@/components/SavedFriends";
 import { PermissionToggle } from "@/components/friends/FriendControls";
@@ -57,9 +58,10 @@ export default async function Friends() {
     .eq("user_id", user.id).eq("purchased", false).order("created_at");
   const saved = (people ?? []).map(f => ({ ...f, birth_place: f.birth_place ?? "", big3: bigThree(birthFromRow(f)) }));
   const compat = await currentOffer("synastry").catch(() => null);
-  const used = tier.compatPerMonth ? await planUsedThisMonth(user.id, profile.timezone, "synastry", profile.stripe_subscription_id) : 0;
+  const perks = await memberPerks(profile);
+  const used = perks.compatPerMonth ? await planUsedThisMonth(user.id, profile.timezone, "synastry", profile.stripe_subscription_id) : 0;
   // The allowance renews on the member's billing day
-  const renews = tier.compatPerMonth ? await (async () => { const d = new Date(await allowanceStart(profile.stripe_subscription_id, profile.timezone)); d.setUTCMonth(d.getUTCMonth() + 1); return d.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: profile.timezone }); })() : undefined;
+  const renews = perks.compatPerMonth ? await (async () => { const d = new Date(await allowanceStart(profile.stripe_subscription_id, profile.timezone)); d.setUTCMonth(d.getUTCMonth() + 1); return d.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: profile.timezone }); })() : undefined;
 
   return (
     <div className="friends-page">
@@ -127,7 +129,7 @@ export default async function Friends() {
         <p className="hint">Charts you&apos;ve typed in yourself, for people who aren&apos;t on Vertex Point. {ONE_TIME.synastry.label}: <Link href="/synastry">see an example</Link>.</p>
         <SavedFriends friends={saved} me={bigThree(birthFromRow(profile))} myName={profile.name || "You"} max={SAVED_FRIENDS_MAX}
           price={compat?.price ?? ONE_TIME.synastry.price}
-          plan={tier.compatPerMonth > 0 ? { perMonth: tier.compatPerMonth, remaining: Math.max(0, tier.compatPerMonth - used), extraPrice: ONE_TIME.extra.price, renews } : null} />
+          plan={perks.compatPerMonth > 0 ? { perMonth: perks.compatPerMonth, remaining: Math.max(0, perks.compatPerMonth - used), extraPrice: ONE_TIME.extra.price, renews } : null} />
       </section>
       <p className="narrow hint" style={{ textAlign: "center", paddingBottom: 60 }}><em>For entertainment and self-reflection.</em></p>
     </div>
