@@ -74,16 +74,11 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
     <div className="duo">
       <section className="narrow duo-hero">
         <p className="duo-kicker">Synastry Reading</p>
-        <h1>Now meet their chart <span className="emoji" role="img" aria-label="heart on fire">❤️‍🔥</span></h1>
+        <h1>Now meet their <span className="nowrap">chart <span className="emoji" role="img" aria-label="heart on fire">❤️‍🔥</span></span></h1>
         <p className="support">Your chart next to theirs, calculated to the minute: what pulls you together, how you talk, where you rub, and the dates your timelines line up.</p>
         <ul className="duo-labels" aria-label="Works for any kind of connection">
           <li>Family</li><li>Friends</li><li>Attraction</li><li>Romance</li>
         </ul>
-        <div className="duo-wheels compact" aria-label="Two charts overlapping">
-          <div className="w1">{wheel(a, "Mara's chart (fictional)")}</div>
-          <div className="w2">{wheel(b, "Theo's chart (fictional)")}</div>
-        </div>
-
         <div className="duo-cta bubble">
           {/* Public sample: display names and this excerpt only */}
           <figure className="sample-card" id="first">
@@ -97,6 +92,10 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
           <p style={{ marginTop: 14 }}><Link className="btn hot-pink" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{ctaLabel}</Link></p>
           {free && <p className="hint"><strong>Black Friday:</strong> your first Full Synastry is free (usually {offer.price}). One per account, through {BLACK_FRIDAY.endsLabel}. No card needed.</p>}
           <p className="hint">Full Synastry is {offer.price}, one time per pair, and saved so you can reopen it any time. Or join <Link href="/#plans">{TIERS.deep.label}, {TIERS.deep.price.replace(" / ", "/")}</Link> for short Synastry and Destiny Connections with every friend who opts in.</p>
+        </div>
+        <div className="duo-wheels compact" aria-label="Two charts overlapping">
+          <div className="w1">{wheel(a, "Mara's chart (fictional)")}</div>
+          <div className="w2">{wheel(b, "Theo's chart (fictional)")}</div>
         </div>
       </section>
 

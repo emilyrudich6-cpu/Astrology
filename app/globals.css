@@ -925,3 +925,10 @@ details.dash-fold > summary { padding: 16px 0; min-height: 48px; }
 .install-banner.small .install-text { flex: 1; min-width: 0; }
 .install-banner.small .install-title { font-family: var(--body); font-weight: 700; font-size: .9rem; line-height: 1.3; margin: 0; }
 .install-banner.small .install-steps { margin: 2px 0 0; font-size: .78rem; line-height: 1.35; color: #e6dcf2; }
+/* Synastry hero: tighter so the comparison buttons show on the first screen */
+.duo-hero { padding-top: 18px; }
+.duo-hero .support { margin-bottom: .6em; }
+.duo-labels { margin: 8px 0 10px; }
+.duo-cta.bubble .sample-card { margin: 0 auto 14px; padding: 12px 14px; }
+.duo-cta.bubble .sample-card blockquote { font-size: .92rem; line-height: 1.45; }
+.duo-wheels.compact { max-width: 220px; margin: 22px auto 0; }
