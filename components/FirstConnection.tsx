@@ -57,12 +57,12 @@ export default function FirstConnection({ signedIn, fullCta }: { signedIn: boole
     <div className="founder-form">
       {res?.none && <p className="notice">No single contact stood out clearly between these two charts. Try adding a birth time.</p>}
       {!me ? (
-        <><p className="who-summary">{typeLabel(who)} <button type="button" className="linklike" onClick={() => setTyped(false)}>Change</button></p><h3>Your birth details</h3><BirthForm endpoint="" submitLabel="Next: their details" onCollect={setMe} /></>
+        <><p className="who-summary">{typeLabel(who)} <button type="button" className="linklike" onClick={() => setTyped(false)}>Change</button></p><h3>Your birth details</h3><BirthForm key="me" endpoint="" submitLabel="Next: their details" onCollect={setMe} /></>
       ) : (
         <>
           <p className="who-summary">{typeLabel(who)} · You: {String(me.name || "you")} · {String(me.birth_date)} <button type="button" className="linklike" onClick={() => setMe(null)}>Edit</button></p>
           <h3>Their birth details</h3>
-          <BirthForm endpoint="/api/free/reveal" askWho initialWho={who} theirs nameLabel="Their name" submitLabel="Reveal my first connection · Free"
+          <BirthForm key="them" endpoint="/api/free/reveal" askWho initialWho={who} theirs nameLabel="Their name" submitLabel="Reveal my first connection · Free"
             extra={{ me: JSON.stringify(me) }} onResult={j => setRes(j)} />
         </>
       )}
