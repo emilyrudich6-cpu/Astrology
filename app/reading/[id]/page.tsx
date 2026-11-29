@@ -6,6 +6,7 @@ import ReadingBody from "@/components/reading/ReadingBody";
 import DeepDiveView from "@/components/reading/DeepDiveView";
 import AudioPreorder from "@/components/AudioPreorder";
 import OpenOnHash from "@/components/reading/OpenOnHash";
+import PodcastSection from "@/components/PodcastSection";
 import EmilyCard, { CompareWithFriend } from "@/components/EmilyCard";
 import { isEmily } from "@/lib/emily";
 import { compareAccess, CLOSED_REASON } from "@/lib/friendships";
@@ -52,7 +53,7 @@ export default async function Reading({ params }: { params: Promise<{ id: string
       <p className="narrow no-print"><Link href="/dashboard">Back to My Charts</Link></p>
       {r.kind === "fullchart" && <OpenOnHash />}
       {admin && !r.delivered_at && <div className="notice narrow">Admin preview: not delivered yet (due {new Date(r.deliver_at).toLocaleString()}).</div>}
-      {r.body.startsWith('{"v":') ? <ReadingBody body={r.body}>{friendCards}{r.kind === "fullchart" && r.user_id === user.id && <AudioPreorder />}</ReadingBody>
+      {r.body.startsWith('{"v":') ? <ReadingBody body={r.body}>{friendCards}{r.kind === "fullchart" && r.user_id === user.id && <AudioPreorder />}{r.kind === "synastry" && r.user_id === user.id && <PodcastSection userId={user.id} readingId={r.id} />}</ReadingBody>
         : r.kind === "natal" ? <DeepDiveView body={r.body} chart={chart}>{r.user_id === user.id && <AudioPreorder />}</DeepDiveView>
         : <article dangerouslySetInnerHTML={{ __html: md(r.body) }} />}
     </section>

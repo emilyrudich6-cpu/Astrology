@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import WhoIsThis from "./WhoIsThis";
 import { WHO, normalizeWho } from "@/lib/relationship";
 
@@ -21,6 +21,7 @@ export default function BirthForm({ endpoint, submitLabel, withRelationship = fa
   initial?: Partial<{ name: string; relationship: string; birth_date: string; birth_time: string | null; birth_place: string; latitude: number; longitude: number; timezone: string }>;
   onDone?: () => void;
 }) {
+  const uid = useId().replace(/:/g, ""); // each form gets its own field ids, so labels never fill the other form
   const [name, setName] = useState(initial?.name ?? "");
   const [relationship, setRelationship] = useState<string>(normalizeWho(initial?.relationship ?? defaultRelationship) ?? "platonic");
   const [date, setDate] = useState(initial?.birth_date ?? "");
@@ -34,6 +35,8 @@ export default function BirthForm({ endpoint, submitLabel, withRelationship = fa
   // The type is chosen first: no birth details show until Platonic or Romantic is picked
   const [who, setWho] = useState<string | null>(initialWho ?? null);
   const [stage, setStage] = useState<"details" | "who">(askWho && !initialWho ? "who" : "details");
+  // If the page changes the type (e.g. Emily's example switches it to Platonic), the form follows
+  useEffect(() => { if (initialWho) setWho(initialWho); }, [initialWho]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
@@ -76,26 +79,26 @@ export default function BirthForm({ endpoint, submitLabel, withRelationship = fa
   );
   return (
     <form onSubmit={submit}>
-      <div className="field"><label htmlFor="bf-name">{nameLabel ?? (withRelationship ? "Their name" : "Your first name")}</label>
-        <input id="bf-name" required maxLength={60} value={name} onChange={e => setName(e.target.value)} /></div>
+      <div className="field"><label htmlFor={`${uid}-name`}>{nameLabel ?? (withRelationship ? "Their name" : "Your first name")}</label>
+        <input id={`${uid}-name`} required maxLength={60} value={name} onChange={e => setName(e.target.value)} /></div>
       {withRelationship && (
-        <div className="field"><label htmlFor="bf-rel">What kind of connection is this?</label>
-          <select id="bf-rel" value={relationship} onChange={e => setRelationship(e.target.value)}>
+        <div className="field"><label htmlFor={`${uid}-rel`}>What kind of connection is this?</label>
+          <select id={`${uid}-rel`} value={relationship} onChange={e => setRelationship(e.target.value)}>
             {WHO.map(w => <option key={w.value} value={w.value}>{w.label}: {w.hint}</option>)}
           </select></div>
       )}
       <div className="row">
-        <div className="field"><label htmlFor="bf-date">Birth date</label>
-          <input id="bf-date" type="date" required min="1900-01-01" value={date} onChange={e => setDate(e.target.value)} /></div>
-        <div className="field"><label htmlFor="bf-time">Birth time</label>
-          <input id="bf-time" type="time" disabled={noTime} required={!noTime} value={time ?? ""} onChange={e => setTime(e.target.value)} /></div>
+        <div className="field"><label htmlFor={`${uid}-date`}>Birth date</label>
+          <input id={`${uid}-date`} type="date" required min="1900-01-01" value={date} onChange={e => setDate(e.target.value)} /></div>
+        <div className="field"><label htmlFor={`${uid}-time`}>Birth time</label>
+          <input id={`${uid}-time`} type="time" disabled={noTime} required={!noTime} value={time ?? ""} onChange={e => setTime(e.target.value)} /></div>
       </div>
       <div className="field"><label className="check"><input type="checkbox" checked={noTime} onChange={e => setNoTime(e.target.checked)} /> {withRelationship || theirs ? "I don't know their birth time" : "I don't know my birth time"}</label>
         {noTime && <p className="hint">{noTimeHint ? noTimeHint : withRelationship || theirs
           ? "That's fine: we'll compare what can be known from their birth date and place, and leave out their Rising sign, houses and anything that changes during the day."
           : "Without a time we skip houses, the Ascendant and the chart ruler, and the Moon may be a few degrees off."}</p>}</div>
-      <div className="field suggest"><label htmlFor="bf-place">Birthplace</label>
-        <input id="bf-place" required autoComplete="off" placeholder="Start typing a city" value={q}
+      <div className="field suggest"><label htmlFor={`${uid}-place`}>Birthplace</label>
+        <input id={`${uid}-place`} required autoComplete="off" placeholder="Start typing a city" value={q}
           onChange={e => { setQ(e.target.value); setPlace(null); }} aria-autocomplete="list" />
         {options.length > 0 && (
           <ul role="listbox">

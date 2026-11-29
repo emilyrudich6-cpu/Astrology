@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { currentUser, isAdmin, supabaseAdmin } from "@/lib/supabase";
 import AdminActions from "@/components/AdminActions";
+import AdminPodcast from "@/components/AdminPodcast";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,8 @@ export default async function Admin() {
   const days = (activity ?? []).reduce<Record<string, number>>((a, r) => ({ ...a, [r.user_id]: (a[r.user_id] ?? 0) + 1 }), {});
   const journalers = Object.keys(days).length, returned = Object.values(days).filter(n => n > 1).length;
   const fmt = (d: string | null) => (d ? new Date(d).toLocaleString("en-US", { timeZone: "America/Los_Angeles", dateStyle: "short", timeStyle: "short" }) : "");
+  // Podcast add-on orders waiting for audio (the table exists once supabase/010 is applied)
+  const { data: podcastOrders } = await db.from("podcast_orders").select("id,reading_id,audio_url,texted_at,created_at").eq("status", "paid").order("created_at");
   return (
     <section className="wrap" style={{ paddingBottom: 80 }}>
       <h1 style={{ fontSize: "var(--step-3)" }}>Admin</h1>
@@ -42,6 +45,8 @@ export default async function Admin() {
           ))}
         </tbody>
       </table>
+      <h2 style={{ marginTop: 32 }}>Podcast orders</h2>
+      <AdminPodcast orders={podcastOrders ?? []} />
     </section>
   );
 }

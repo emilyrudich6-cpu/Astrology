@@ -1,7 +1,7 @@
 "use client";
 // First Connection · Free: the synastry type first, then your details, their details, then one real connection.
 // No account needed to see it; saving it asks for one and carries the result through signup.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import BirthForm from "./BirthForm";
 import WhoIsThis from "./WhoIsThis";
 import { typeLabel } from "@/lib/relationship";
@@ -13,6 +13,12 @@ export default function FirstConnection({ signedIn, fullCta }: { signedIn: boole
   // The type comes first; nothing is selected to start
   const [who, setWho] = useState<string | null>(null);
   const [typed, setTyped] = useState(false);
+  // Emily's example is always Platonic: when it opens, this picker switches to Platonic too
+  useEffect(() => {
+    const on = (e: Event) => setWho((e as CustomEvent).detail === "romantic" ? "romantic" : "platonic");
+    window.addEventListener("vp:synastry-type", on);
+    return () => window.removeEventListener("vp:synastry-type", on);
+  }, []);
   const [err, setErr] = useState("");
   const [me, setMe] = useState<Record<string, unknown> | null>(null);
   const [res, setRes] = useState<{ result?: Result; token?: string; used?: boolean; none?: boolean } | null>(null);

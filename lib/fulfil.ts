@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 import { stripe } from "./stripe";
 import { supabaseAdmin } from "./supabase";
 import { ONE_TIME, OneTimeKey } from "./config";
+import { markPodcastPaid } from "./podcast";
 
 export interface Fulfilled { readingId: string | null; toWrite: string[] }
 
@@ -31,6 +32,8 @@ export async function fulfilOneTime(s: Stripe.Checkout.Session): Promise<Fulfill
     : m.product === "yearahead" ? { ...base, kind: "yearahead", title: "Your year ahead" }
     : m.product === "deepdive" ? { ...base, kind: "fullchart", title: "Your Natal Chart Deep Dive" }
     : null;
+  // The podcast add-on: its held spot becomes paid (repeat events change nothing and never take another spot)
+  if (m.product === "podcast" && m.podcast_order_id) { await markPodcastPaid(m.podcast_order_id); return { readingId: m.reading_id ?? null, toWrite: [] }; }
   // A pre-order (audio) is recorded as a purchase; there is nothing to write
   if (!row) return { readingId: null, toWrite: [] };
   const { data: r } = await db.from("readings").insert(row).select("id").single();

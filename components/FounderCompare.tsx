@@ -1,7 +1,7 @@
 "use client";
 // "Compare with mine" on /synastry: no account needed. The visitor enters only their own birth details, answers
 // "Who is this to you?", and sees a short preview. The founder's chart comes from the server and stays private.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import BirthForm from "./BirthForm";
 import ChartWheel from "./ChartWheel";
@@ -13,8 +13,17 @@ type Preview = { relationship: string; you: Profile; founder: Profile; note: str
 const ROWS: [string, keyof Profile][] = [["Sun", "sun"], ["Moon", "moon"], ["Rising", "rising"], ["Venus", "venus"], ["Mars", "mars"]];
 
 export default function FounderCompare({ fullCta }: { fullCta: string }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
   const [res, setRes] = useState<Preview | null>(null);
+  // Opening Emily's example makes the page's synastry type Platonic, even if Romantic was picked above
+  const setOpen = (v: boolean) => { setOpenState(v); if (v) window.dispatchEvent(new CustomEvent("vp:synastry-type", { detail: "platonic" })); };
+  // Opened from a link (e.g. the homepage): /synastry?emily=1#founder
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("emily") === "1" || location.hash === "#founder") {
+      setOpen(true);
+      setTimeout(() => document.getElementById("founder")?.scrollIntoView({ block: "start" }), 50);
+    }
+  }, []);
   // "Don't know anyone?" → a separate, always-platonic flow with Emily's chart already in (no type picker)
   if (!open) return (
     <div className="founder-teaser">
@@ -24,7 +33,7 @@ export default function FounderCompare({ fullCta }: { fullCta: string }) {
   );
   if (!res) return (
     <div className="founder-form bubble">
-      <h2>Compare your chart with Emily</h2>
+      <h2>Compare your chart with Emily · Platonic example</h2>
       <p className="support">My chart&apos;s already here. Add yours to see how we&apos;d get along as friends.</p>
       <p className="founder-free">Free, no account needed</p>
       <h3>Your birth details</h3>
@@ -34,7 +43,6 @@ export default function FounderCompare({ fullCta }: { fullCta: string }) {
   return (
     <div className="founder-result" aria-live="polite">
       <p className="type-label">Platonic Synastry · You + Emily</p>
-      <h3>You + Emily</h3>
       <div className="duo-wheels" aria-hidden="true">
         <div className="w1"><ChartWheel label="Your chart" planets={res.wheels[0].planets} cusps={res.wheels[0].cusps} asc={res.wheels[0].asc} /></div>
         <div className="w2"><ChartWheel label="Emily's chart" planets={res.wheels[1].planets} cusps={res.wheels[1].cusps} asc={res.wheels[1].asc} /></div>

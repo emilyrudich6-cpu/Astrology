@@ -22,6 +22,11 @@ export async function GET(req: NextRequest) {
   } catch (e) {
     console.error("checkout return", (e as { code?: string })?.code ?? (e as Error)?.name); // the webhook still covers it
   }
+  // Back from the podcast add-on: straight to the chart it's for
+  if (product === "podcast" && sessionId) {
+    const { data: o } = await supabaseAdmin().from("podcast_orders").select("reading_id").eq("stripe_session_id", sessionId).eq("user_id", user.id).maybeSingle();
+    if (o) return NextResponse.redirect(new URL(`/reading/${o.reading_id}?podcast=ordered#podcast`, url.origin), 303);
+  }
   const to = new URL("/dashboard", url.origin);
   if (product) to.searchParams.set("bought", product);
   if (sessionId && /^cs_[A-Za-z0-9_]+$/.test(sessionId)) to.searchParams.set("session_id", sessionId);

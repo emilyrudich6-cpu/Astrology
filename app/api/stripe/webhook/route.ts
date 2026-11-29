@@ -1,4 +1,5 @@
 import { NextResponse, after } from "next/server";
+import { releasePodcastSpot } from "@/lib/podcast";
 import Stripe from "stripe";
 import { stripe, tierForPrice } from "@/lib/stripe";
 import { supabaseAdmin } from "@/lib/supabase";
@@ -35,6 +36,12 @@ export async function POST(req: Request) {
         const { toWrite } = await fulfilOneTime(s);
         if (toWrite.length) after(() => writeNow(toWrite));
       }
+      break;
+    }
+    case "checkout.session.expired": {
+      // An abandoned podcast checkout gives its spot back
+      const s = event.data.object as Stripe.Checkout.Session;
+      if (s.metadata?.product === "podcast") await releasePodcastSpot(s.id);
       break;
     }
     case "customer.subscription.created":

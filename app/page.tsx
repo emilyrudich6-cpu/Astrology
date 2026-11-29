@@ -35,14 +35,14 @@ export default async function Home() {
             </div>
             {LAUNCH_DEEPDIVE.on && available.deepdive && (
               <div className="hero-cta">
-                <Link className="btn hot-pink outlined" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>Claim my astrological Deep Dive</Link>
-                {blackFridayLive() && <span className="hero-note">Free through {BLACK_FRIDAY.endsLabel}</span>}
+                <Link className="btn btn-white" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>Claim my astrological Deep Dive</Link>
+                {blackFridayLive() && <span className="hero-note"><mark className="marker">Free through {BLACK_FRIDAY.endsLabel}</mark></span>}
               </div>
             )}
             <div className="hero-cta">
-              <Link className="btn hot-pink outlined" href="/synastry">Compare two charts</Link>
+              <Link className="btn hot-pink outlined btn-script" href="/synastry">Synastry</Link>
               {/* The same Black Friday offer the checkout honors: a new account's first Full Synastry is free */}
-              {blackFridayLive() && <span className="hero-note">Free through {BLACK_FRIDAY.endsLabel}</span>}
+              <span className="hero-note">(compare two charts{blackFridayLive() && <> <mark className="marker">free through {BLACK_FRIDAY.endsLabel}</mark></>})</span>
             </div>
           </div>
         </div>
@@ -68,7 +68,7 @@ export default async function Home() {
           <Orbits />
           <h2>Now meet their chart ♡</h2>
           <p>A synastry chart puts both charts side by side: attraction, communication, friction and the patterns you keep repeating.</p>
-          <Link className="btn ghost small" href="/synastry?example=1#example">See an example</Link>
+          <Link className="btn ghost small" href="/synastry?emily=1#founder">See an example</Link>
         </div>
       </section>
 
