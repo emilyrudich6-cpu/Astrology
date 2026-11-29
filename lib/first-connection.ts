@@ -25,6 +25,13 @@ export function reveal(input: RevealInput): RevealResult | null | { error: strin
   if ("error" in p) return p;
   const c = firstConnection(p.me, p.them);
   if (!c) return null;
+  // The chosen type shapes the interpretation: "you two" for platonic; wording that fits a crush or a partner for romantic
+  const easy = ["trine", "sextile"].includes(c.aspect) || (c.aspect === "conjunct" && !["Mars", "Saturn", "Pluto", "Uranus"].includes(c.you) && !["Mars", "Saturn", "Pluto", "Uranus"].includes(c.them));
+  const type = normalizeWho(input.relationship);
+  const close = type === "romantic"
+    ? (easy ? " Romantically, it's part of the natural pull between you." : " Romantically, it's a spark that can feel like friction, and it keeps things interesting.")
+    : (easy ? " For you two, as friends or family, it's an easy thread you can count on." : " For you two, as friends or family, it's where you learn to give each other room.");
+  c.line = c.line + close;
   return { you: p.me.name, them: p.them.name, aspect: c.aspect, yourPoint: c.you, theirPoint: c.them, orbText: c.orbText, line: c.line,
     relationship: normalizeWho(input.relationship)!, approximate: !p.me.birth.time || !p.them.birth.time };
 }

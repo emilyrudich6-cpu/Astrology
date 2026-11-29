@@ -32,7 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SiteAnalytics />
         {blackFridayLive() && (
           <p className="promo-bar no-print">
-            <strong>Black Friday:</strong> your first synastry reading is free, through {BLACK_FRIDAY.endsLabel}. <Link href="/synastry">Compare two charts →</Link>
+            <strong>Black Friday:</strong> your first synastry chart is free, through {BLACK_FRIDAY.endsLabel}. <Link href="/synastry">Compare two charts →</Link>
           </p>
         )}
         <header className="wrap top">
