@@ -1,24 +1,18 @@
 import Link from "next/link";
 import InvitedBanner from "@/components/InvitedBanner";
 import { BRAND } from "@/lib/config";
-import { ONE_TIME_OFFERS, MONTHLY, availability } from "@/lib/offers";
+import { ONE_TIME_OFFERS, MONTHLY, availability, promoNote, offerNow } from "@/lib/offers";
 import NewsletterSignup from "@/components/NewsletterSignup";
 import InstallBanner from "@/components/InstallBanner";
-import { LAUNCH_DEEPDIVE, blackFridayLive, BLACK_FRIDAY } from "@/lib/promo";
+import { blackFridayLive, BLACK_FRIDAY, freeDeepDiveLive } from "@/lib/promo";
 
 export const revalidate = 300; // promo labels come down within 5 minutes of an offer ending
 
-function Orbits() {
-  return (
-    <svg className="orbits" viewBox="0 0 160 160" aria-hidden>
-      <circle cx="62" cy="80" r="46" fill="none" stroke="var(--silver)" />
-      <circle cx="98" cy="80" r="46" fill="none" stroke="var(--silver)" />
-    </svg>
-  );
-}
-
 export default async function Home() {
   const available = await availability();
+  // One promo switch for the whole page: the same Cyber Monday cutoff checkout uses
+  const promo = blackFridayLive();
+  const freeNote = <span className="hero-note"><mark className="marker">Free through {BLACK_FRIDAY.endsLabel}</mark></span>;
   return (
     <div className="home-stars">
       <InstallBanner />
@@ -29,20 +23,23 @@ export default async function Home() {
           <p className="sub">Get to know what the rest of the sky says about you.</p>
           <p className="support">Explore a comprehensive astrological chart based on the sky at the time and place you were born.</p>
           <div className="hero-actions">
-            <div className="hero-cta">
-              <Link className="btn primary" href="/chart">Get my basic chart free</Link>
-              <span className="hero-note">No account needed</span>
-            </div>
-            {LAUNCH_DEEPDIVE.on && available.deepdive && (
+            {/* During the promo the basic chart button steps aside (/chart still works); it comes back when the promo ends */}
+            {!promo && (
               <div className="hero-cta">
-                <Link className="btn btn-white" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>Claim my astrological Deep Dive</Link>
-                {blackFridayLive() && <span className="hero-note"><mark className="marker">Free through {BLACK_FRIDAY.endsLabel}</mark></span>}
+                <Link className="btn primary" href="/chart">Get my basic chart free</Link>
+                <span className="hero-note">No account needed</span>
+              </div>
+            )}
+            {available.deepdive && (
+              <div className="hero-cta">
+                <Link className="btn hot-pink outlined btn-script" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>{freeDeepDiveLive() ? "Claim" : "Get"} my astrological Deep Dive</Link>
+                {freeDeepDiveLive() && freeNote}
               </div>
             )}
             <div className="hero-cta">
-              <Link className="btn hot-pink outlined btn-script" href="/synastry">Synastry</Link>
-              {/* The same Black Friday offer the checkout honors: a new account's first Full Synastry is free */}
-              <span className="hero-note">(compare two charts{blackFridayLive() && <> <mark className="marker">free through {BLACK_FRIDAY.endsLabel}</mark></>})</span>
+              <Link className="btn hot-pink outlined btn-script btn-wrap" href="/synastry">Synastry · Overlay your chart with someone else&apos;s to see how you connect.</Link>
+              {/* The same offer checkout honors: a new account's first Full Synastry is free */}
+              {promo && freeNote}
             </div>
           </div>
         </div>
@@ -63,50 +60,37 @@ export default async function Home() {
         <Link className="link-arrow" href="/chart">Check your transits →</Link>
       </section>
 
-      <section className="wrap block">
-        <div className="card meet">
-          <Orbits />
-          <h2>Now meet their chart ♡</h2>
-          <p>A synastry chart puts both charts side by side: attraction, communication, friction and the patterns you keep repeating.</p>
-          <Link className="btn ghost small" href="/synastry?emily=1#founder">See an example</Link>
-        </div>
-      </section>
-
       <section className="wrap block plans" id="plans" aria-labelledby="plans-h">
         <h2 id="plans-h">Charts &amp; Plans</h2>
         <div className="plan-card">
           <h3>Charts</h3>
           <ul className="plan-rows">
-            <li>
-              <div className="plan-main">
-                <p className="plan-name">First Connection</p>
-                <p className="plan-blurb">Compare two charts and reveal one real connection: the aspect, its exact orb and what it means. No account needed.</p>
-              </div>
-              <p className="plan-price">Free</p>
-              <Link className="btn small" href="/synastry#first">Reveal my first connection</Link>
-            </li>
-            {ONE_TIME_OFFERS.map(o => o.key === "yearahead" ? (
-              <li key={o.key} className="transit-row">
-                <details className="transit-drop">
-                  <summary>{o.label}</summary>
-                  <p className="plan-blurb">{o.blurb}</p>
+            {ONE_TIME_OFFERS.map(base => {
+              const o = offerNow(base), note = promoNote(o.key), pink = o.key === "synastry" || o.key === "deepdive";
+              return o.key === "yearahead" ? (
+                <li key={o.key} className="transit-row">
+                  <details className="transit-drop">
+                    <summary>{o.label}</summary>
+                    <p className="plan-blurb">{o.blurb}</p>
+                    {available[o.key]
+                      ? <Link className="btn small" href={`/login?next=${encodeURIComponent(o.path)}`}>{o.cta} · {o.price}</Link>
+                      : <span className="hint plan-soon">Coming soon</span>}
+                  </details>
+                </li>
+              ) : (
+                <li key={o.key}>
+                  <div className="plan-main">
+                    <p className={`plan-name${o.key === "deepdive" ? " plan-pink" : ""}`}>{o.label}</p>
+                    <p className="plan-blurb">{o.blurb}{o.key === "synastry" && <> <Link href="/synastry?example=1#example">See an example</Link></>}{o.key === "deepdive" && <> <Link href="/deep-dive">See an example</Link></>}</p>
+                  </div>
+                  {/* One pricing line: the regular price from checkout, with the promo beside it while it runs */}
+                  <p className="plan-price">{base.price}{note && <> <mark className="marker plan-promo">{note}</mark></>}</p>
                   {available[o.key]
-                    ? <Link className="btn small" href={`/login?next=${encodeURIComponent(o.path)}`}>{o.cta} · {o.price}</Link>
+                    ? <Link className={`btn small${pink ? " hot-pink" : ""}`} href={`/login?next=${encodeURIComponent(o.path)}`}>{o.cta}</Link>
                     : <span className="hint plan-soon">Coming soon</span>}
-                </details>
-              </li>
-            ) : (
-              <li key={o.key}>
-                <div className="plan-main">
-                  <p className="plan-name">{o.label}</p>
-                  <p className="plan-blurb">{o.blurb}{o.key === "synastry" && <> <Link href="/synastry?example=1#example">See an example</Link></>}{o.key === "deepdive" && <> <Link href="/deep-dive">See an example</Link></>}</p>
-                </div>
-                <p className="plan-price">{o.priceLine}</p>
-                {available[o.key]
-                  ? <Link className="btn small" href={`/login?next=${encodeURIComponent(o.path)}`}>{o.cta}</Link>
-                  : <span className="hint plan-soon">Coming soon</span>}
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         </div>
         <div className="plan-card plan-monthly">
@@ -120,7 +104,7 @@ export default async function Home() {
             ? <Link className="btn small" href={`/login?next=${encodeURIComponent(MONTHLY.path)}`}>{MONTHLY.cta}</Link>
             : <span className="hint plan-soon">Coming soon</span>}
         </div>
-        <p className="hint" style={{ marginTop: 18 }}>Your birth chart is always free: <Link href="/chart">get my free chart</Link>. Members can change or cancel their plan from My Charts. {BRAND.name} is for entertainment and self-reflection.</p>
+        <p className="hint" style={{ marginTop: 18 }}>{!promo && <>Your birth chart is always free: <Link href="/chart">get my free chart</Link>. </>}Members can change or cancel their plan from My Charts. {BRAND.name} is for entertainment and self-reflection.</p>
       </section>
 
       <section className="wrap block">

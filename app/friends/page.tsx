@@ -72,6 +72,17 @@ export default async function Friends() {
         {code && <InviteFriends link={friendInviteLink(code)} />}
       </section>
 
+      {/* First Connection lives here now: a free peek at one real connection with each friend who opts in */}
+      {!member && (
+        <section className="narrow" style={{ maxWidth: 620 }} aria-labelledby="fc-h">
+          <div className="fc-peek">
+            <p className="friends-kicker">✦ First Connection · Free</p>
+            <h2 id="fc-h" className="sub-h" style={{ marginTop: 4 }}>One real connection with a friend</h2>
+            <p className="hint">When a friend lets you compare charts, see one real connection between you: the aspect, its exact orb and what it means. Free, no membership needed. Their birth details stay private.</p>
+          </div>
+        </section>
+      )}
+
       {member && (
         <section className="narrow nn-section" style={{ maxWidth: 620 }} aria-labelledby="nn-h">
           <p className="friends-kicker">✦ North Node Connections</p>
@@ -113,7 +124,11 @@ export default async function Friends() {
             <div className="friend-head"><h4><Link href={`/friends/${f.id}`}>{f.name}</Link></h4></div>
             <PermissionToggle friendId={f.id} field="compare_allowed" initial={f.iAllowCompare} label={`Let ${f.name} compare charts with me`} hint="(they never see your birth details)" />
             <PermissionToggle friendId={f.id} field="share_today" initial={f.iShareToday} label={`Share my day with ${f.name} (Friend Weather)`} />
-            {!f.theyAllowCompare ? <p className="hint">{f.name} hasn&apos;t opted in to chart comparison with you yet.</p> : (
+            {!f.theyAllowCompare ? <p className="hint">{f.name} hasn&apos;t opted in to chart comparison with you yet.</p> : !member ? (
+              <p className="friend-ctas">
+                <Link className="btn small hot-pink" href={`/friends/${f.id}#first-connection`}>See our first connection · Free</Link>
+              </p>
+            ) : (
               <p className="friend-ctas">
                 <Link className="btn small" href={`/friends/${f.id}#get-along`}>Do we get along?</Link>
                 <Link className="linklike" href={`/friends/${f.id}`}>{f.theyShareToday && member ? "Friend Weather & " : ""}Destiny Connections →</Link>

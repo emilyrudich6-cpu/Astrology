@@ -42,14 +42,15 @@ export async function claimFreeSynastry(userId: string, personId: string, chartK
   return r.id;
 }
 
-// Launch offer: one free Natal Chart Deep Dive per signed-in account.
-// On by default. To end it, set PROMO_FREE_DEEPDIVE=off in Vercel and redeploy (or change `on` below).
+// Free Deep Dive: one free Natal Chart Deep Dive per signed-in account, through the same Cyber Monday cutoff as
+// the synastry offer (so the homepage, Charts & Plans and checkout all switch back to the regular price together).
+// PROMO_FREE_DEEPDIVE=off ends it early.
+export const freeDeepDiveLive = (now = new Date()) => process.env.PROMO_FREE_DEEPDIVE !== "off" && blackFridayLive(now);
 export const LAUNCH_DEEPDIVE = {
-  on: process.env.PROMO_FREE_DEEPDIVE !== "off",
+  get on() { return freeDeepDiveLive(); }, // read at request time, never cached at startup
   product: "launch_free_deepdive", // recorded in purchases; kept apart from "deepdive" so paid sales stay separate
   cta: "Claim my free Deep Dive",
 };
-export const freeDeepDiveLive = () => LAUNCH_DEEPDIVE.on;
 const deepDiveKey = (userId: string) => `promo:${LAUNCH_DEEPDIVE.product}:${userId}`;
 
 /** True while the offer is on, this account hasn't claimed it, and has no Deep Dive yet */

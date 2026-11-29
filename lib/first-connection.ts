@@ -23,17 +23,22 @@ export function reveal(input: RevealInput): RevealResult | null | { error: strin
   if (!isWho(input.relationship)) return { error: "Choose Platonic or Romantic first." };
   const p = toPeople(input);
   if ("error" in p) return p;
-  const c = firstConnection(p.me, p.them);
+  return revealBetween(p.me, p.them, input.relationship);
+}
+
+/** The same one-connection reveal for two charts already on file (Friends: a free peek with a friend who opted in).
+ *  Returns only the connection, never birth details. */
+export function revealBetween(me: Person, them: Person, relationship: string): RevealResult | null {
+  const c = firstConnection(me, them);
   if (!c) return null;
   // The chosen type shapes the interpretation: "you two" for platonic; wording that fits a crush or a partner for romantic
   const easy = ["trine", "sextile"].includes(c.aspect) || (c.aspect === "conjunct" && !["Mars", "Saturn", "Pluto", "Uranus"].includes(c.you) && !["Mars", "Saturn", "Pluto", "Uranus"].includes(c.them));
-  const type = normalizeWho(input.relationship);
+  const type = normalizeWho(relationship) ?? "platonic";
   const close = type === "romantic"
     ? (easy ? " Romantically, it's part of the natural pull between you." : " Romantically, it's a spark that can feel like friction, and it keeps things interesting.")
     : (easy ? " For you two, as friends or family, it's an easy thread you can count on." : " For you two, as friends or family, it's where you learn to give each other room.");
-  c.line = c.line + close;
-  return { you: p.me.name, them: p.them.name, aspect: c.aspect, yourPoint: c.you, theirPoint: c.them, orbText: c.orbText, line: c.line,
-    relationship: normalizeWho(input.relationship)!, approximate: !p.me.birth.time || !p.them.birth.time };
+  return { you: me.name, them: them.name, aspect: c.aspect, yourPoint: c.you, theirPoint: c.them, orbText: c.orbText, line: c.line + close,
+    relationship: type, approximate: !me.birth.time || !them.birth.time };
 }
 
 /** A tamper-proof token holding the guest's inputs, so the same reveal can be saved after signup */

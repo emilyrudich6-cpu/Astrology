@@ -1,7 +1,7 @@
 // What's for sale, in one place: the homepage list, the sign-up summary and the buy pages all read this.
 import { ONE_TIME, TIERS } from "./config";
 import { priceMatches } from "./stripe";
-import { LAUNCH_DEEPDIVE } from "./promo";
+import { LAUNCH_DEEPDIVE, freeDeepDiveLive, blackFridayLive, BLACK_FRIDAY } from "./promo";
 
 export type OfferKey = "synastry" | "deepdive" | "yearahead" | "deep";
 export interface Offer { key: OfferKey; label: string; price: string; priceLine: string; cta: string; blurb: string; path: string; lookupKey: string; interval: "month" | null }
@@ -12,9 +12,7 @@ const once = (k: "synastry" | "deepdive" | "yearahead", path: string, blurb: str
 /** The one-time readings, in the order they're shown, then the subscription */
 export const OFFERS: Offer[] = [
   once("synastry", "/buy/synastry", "One time per pair, saved for good: both perspectives, easy dynamics, friction points, your strongest contacts and house overlays."),
-  // Launch offer: shown as free with its own button while it's on (the server still checks each account)
-  { ...once("deepdive", "/buy/deepdive", "Your long personal report: the angles, every planet and house, the aspects, and a timeline of exact dates."),
-    ...(LAUNCH_DEEPDIVE.on ? { priceLine: "Free", cta: LAUNCH_DEEPDIVE.cta } : {}) },
+  once("deepdive", "/buy/deepdive", "Your long personal report: the angles, every planet and house, the aspects, and a timeline of exact dates."),
   once("yearahead", "/buy/yearahead", "Your next 12 months: every major transit peak date, grouped into themes."),
   { key: "deep", label: TIERS.deep.label, price: TIERS.deep.price, priceLine: TIERS.deep.price.replace(" / ", "/"), cta: "Join monthly", path: "/dashboard?plan=deep",
     blurb: TIERS.deep.blurb, lookupKey: TIERS.deep.stripeLookupKey!, interval: "month" },
@@ -24,6 +22,17 @@ export const MONTHLY = OFFERS.find(o => o.key === "deep")!;
 
 export const offer = (k: OfferKey) => OFFERS.find(o => o.key === k)!;
 
+/** The promo line shown beside an offer's regular price, using the same cutoff checkout uses (null when none) */
+export function promoNote(k: OfferKey, now = new Date()): string | null {
+  if (k === "deepdive" && freeDeepDiveLive(now)) return `Free through ${BLACK_FRIDAY.endsLabel}`;
+  if (k === "synastry" && blackFridayLive(now)) return `Your first Full Synastry chart is free through ${BLACK_FRIDAY.endsLabel}`;
+  return null;
+}
+/** The offer as it stands right now: the free Deep Dive shows as free with its claim button while the promo is on */
+export function offerNow(o: Offer, now = new Date()): Offer {
+  return o.key === "deepdive" && freeDeepDiveLive(now) ? { ...o, priceLine: "Free", cta: LAUNCH_DEEPDIVE.cta } : o;
+}
+
 /** The offer a sign-in or sign-up is on its way to, from the "next" address */
 export function offerForNext(next: string | null | undefined): Offer | null {
   if (!next) return null;
@@ -31,7 +40,8 @@ export function offerForNext(next: string | null | undefined): Offer | null {
   // "/onboarding?next=/buy/synastry" is still on the way to that reading
   const inner = path.startsWith("/onboarding") ? new URLSearchParams(path.split("?")[1] ?? "").get("next") : null;
   if (inner) path = inner;
-  return OFFERS.find(o => path === o.path || path.startsWith(o.path + "?") || (o.key === "deep" && /[?&]plan=deep\b/.test(path))) ?? null;
+  const found = OFFERS.find(o => path === o.path || path.startsWith(o.path + "?") || (o.key === "deep" && /[?&]plan=deep\b/.test(path)));
+  return found ? offerNow(found) : null;
 }
 
 /** An offer gets a buy button only when Stripe has its price and that price is the amount and billing
@@ -40,6 +50,6 @@ export async function availability(): Promise<Record<OfferKey, boolean>> {
   const out = { synastry: false, deepdive: false, yearahead: false, deep: false } as Record<OfferKey, boolean>;
   if (process.env.STRIPE_SECRET_KEY)
     await Promise.all(OFFERS.map(async o => { try { out[o.key] = await priceMatches(o.lookupKey, o.price, o.interval); } catch { out[o.key] = false; } }));
-  if (LAUNCH_DEEPDIVE.on) out.deepdive = true; // the free claim needs no Stripe price
+  if (freeDeepDiveLive()) out.deepdive = true; // the free claim needs no Stripe price
   return out;
 }

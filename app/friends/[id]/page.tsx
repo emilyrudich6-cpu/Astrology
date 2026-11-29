@@ -8,6 +8,8 @@ import { TIERS, ONE_TIME } from "@/lib/config";
 import { natalChart } from "@/lib/engine/natal";
 import { localDay, personalToday, pairTodayLine } from "@/lib/today";
 import { getAlong, destinyConnections } from "@/lib/destiny";
+import { revealBetween } from "@/lib/first-connection";
+import { typeLabel } from "@/lib/relationship";
 import AutoRefresh from "@/components/AutoRefresh";
 import TodayCard from "@/components/TodayCard";
 import DestinyTabs from "@/components/DestinyTabs";
@@ -38,6 +40,8 @@ export default async function FriendPage({ params, searchParams }: { params: Pro
   const them = access.ok ? { name: f.name, birth: birthFromRow(access.friend) } : null;
   const along = member && me && them ? getAlong(me, them) : null;
   const destiny = member && me && them ? destinyConnections(me, them) : null;
+  // First Connection · Free: without a membership, a peek at one real connection (only once the friend has opted in)
+  const peek = !member && me && them ? revealBetween(me, them, "platonic") : null;
   const { data: readings } = access.ok
     ? await db.from("readings").select("id,relationship,status,delivered_at").eq("user_id", user.id).eq("friend_id", id).neq("status", "failed").order("created_at", { ascending: false })
     : { data: [] as any[] };
@@ -67,6 +71,20 @@ export default async function FriendPage({ params, searchParams }: { params: Pro
               <h2 className="sub-h">Friend Weather</h2>
               <TodayCard card={{ ...weather.card, title: weather.card.title.replace(/\byour\b/, "their"), fromReading: undefined }} kicker={`${f.name}'s day`} />
               {why && <details className="why-today"><summary>Why today?</summary><p>{why}</p><p className="hint"><a href="#get-along">See how your charts connect</a></p></details>}
+            </div>
+          )}
+
+          {!member && (
+            <div id="first-connection" className="fc-peek">
+              <p className="friends-kicker">✦ First Connection · Free</p>
+              {peek ? (
+                <>
+                  <p className="type-label">{typeLabel(peek.relationship)} · You + {f.name}</p>
+                  <h3>Your {peek.yourPoint} {peek.aspect} {f.name}&apos;s {peek.theirPoint}</h3>
+                  <p className="fc-orb">Orb {peek.orbText}{peek.approximate ? " · a birth time is missing, so this was checked across the whole day" : ""}</p>
+                  <p>{peek.line}</p>
+                </>
+              ) : <p className="hint">No single contact stands out clearly between your charts yet. Adding birth times can bring one into focus.</p>}
             </div>
           )}
 

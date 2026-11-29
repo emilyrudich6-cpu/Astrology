@@ -93,6 +93,12 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
           <p className="member-link"><Link href="/#plans">Or join {TIERS.deep.label} and save synastry with all of your friends.</Link></p>
           <p className="member-small">{TIERS.deep.price.replace(" / ", "/")} · Short synastry charts and Destiny Connections with friends who opt in.</p>
         </div>
+        {/* Right under the main form: "Don't know anyone?" → Compare your chart with Emily (always Platonic) */}
+        {emilyReady() && (
+          <div className="founder-under" id="founder">
+            <FounderCompare fullCta={free ? "Compare with someone in your life · Free" : `Compare with someone in your life · ${offer.price}`} />
+          </div>
+        )}
         <div className="duo-wheels compact" aria-label="Two charts overlapping">
           <div className="w1">{wheel(a, "Mara's chart (fictional)")}</div>
           <div className="w2">{wheel(b, "Theo's chart (fictional)")}</div>
@@ -139,12 +145,6 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
       </section>}
       <div className="narrow" style={{ paddingBottom: 10 }}><Invite /></div>
 
-      {/* Very bottom: "Don't know anyone?" → Compare your chart with Emily (always platonic) */}
-      {emilyReady() && (
-        <section className="narrow founder-bottom" id="founder">
-          <FounderCompare fullCta={free ? "Compare with someone in your life · Free" : `Compare with someone in your life · ${offer.price}`} />
-        </section>
-      )}
     </div>
   );
 }
