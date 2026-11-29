@@ -78,7 +78,7 @@ export function FriendFullSynastry({ friendId, label }: { friendId: string; labe
     <div className="who-wrap">
       <WhoIsThis value={who} onChange={v => { setWho(v); setErr(""); }} disabled={busy} />
       {err && <p className="error" role="alert">{err}</p>}
-      <button type="button" className="btn brass primary" disabled={busy} onClick={async () => {
+      <button type="button" className="btn primary hot-pink" disabled={busy} onClick={async () => {
         if (!who) { setErr("Choose Platonic or Romantic first."); return; }
         setBusy(true);
         const r = await fetch("/api/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ product: "synastry", friend_account_id: friendId, relationship: who }) }).catch(() => null);

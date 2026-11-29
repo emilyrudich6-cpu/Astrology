@@ -39,7 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Link href="/" className="brand">{BRAND.name}</Link>
           <BrandLine text={BRAND.tagline} />
           <nav className="nav" aria-label="Main">
-            <Link href="/#plans" className="plans">Plans</Link>
+            <Link href="/plans" className="plans">Plans</Link>
             <Link href="/today">Today</Link>
             {user ? (
               <>

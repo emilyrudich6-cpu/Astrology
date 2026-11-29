@@ -51,7 +51,7 @@ export default function AskQuestion({ menu, remaining, perMonth, buyPrice }: { m
         </div>
       )}
       {q && !buying && <button className="btn" disabled={busy} onClick={ask}>{busy ? "Sending…" : "Get this insight"}</button>}
-      {q && buying && <button className="btn" disabled={busy} onClick={buy}>{busy ? "Opening secure checkout…" : `Buy this answer, ${buyPrice}`}</button>}
+      {q && buying && <button className="btn hot-pink" disabled={busy} onClick={buy}>{busy ? "Opening secure checkout…" : `Buy this answer, ${buyPrice}`}</button>}
       {msg && <p className="hint" role="status" style={{ marginTop: 12 }}>{msg}</p>}
     </div>
   );

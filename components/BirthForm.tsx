@@ -68,7 +68,8 @@ export default function BirthForm({ endpoint, submitLabel, withRelationship = fa
     if (onDone) onDone(); else if (j.redirect) location.href = j.redirect;
   }
 
-  const busyLabel = endpoint === "/api/buy" ? (submitLabel.endsWith("Free") ? "Starting your chart…" : "Opening secure checkout…")
+  const isCheckout = endpoint === "/api/buy";
+  const busyLabel = isCheckout ? (submitLabel.endsWith("Free") ? "Starting your chart…" : "Opening secure checkout…")
     : endpoint.startsWith("/api/free") ? "Comparing your charts…" : "Saving…";
   if (askWho && stage === "who") return (
     <div className="who-first">
@@ -111,7 +112,7 @@ export default function BirthForm({ endpoint, submitLabel, withRelationship = fa
       </div>
       {err && <p className="error" role="alert">{err}</p>}
       {askWho && who && <p className="who-summary">{who === "romantic" ? "Romantic" : "Platonic"} synastry <button type="button" className="linklike" onClick={() => setStage("who")}>Change</button></p>}
-      <button className="btn" disabled={busy}>{busy ? busyLabel : submitLabel}</button>
+      <button className={isCheckout ? "btn hot-pink" : "btn"} disabled={busy}>{busy ? busyLabel : submitLabel}</button>
     </form>
   );
 }

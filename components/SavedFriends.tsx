@@ -83,15 +83,15 @@ export default function SavedFriends({ friends, me, myName, max, plan, price }: 
           {(Array.isArray(f.big3.moon) || Array.isArray(me.moon)) && <p className="hint">The Moon changed sign that day, so without a birth time it could be either.</p>}
           <div className="friend-actions">
             {plan
-              ? asking !== f.id && <button type="button" className="btn primary" onClick={() => { setAsking(f.id); setWho(null); setMsg(""); }}>{plan.remaining > 0 ? "Compare charts" : `Compare charts, ${plan.extraPrice}`}</button>
-              : <Link className="btn primary" href={`/buy/synastry?friend=${f.id}`}>Compare charts</Link>}
+              ? asking !== f.id && <button type="button" className={plan.remaining > 0 ? "btn primary" : "btn primary hot-pink"} onClick={() => { setAsking(f.id); setWho(null); setMsg(""); }}>{plan.remaining > 0 ? "Compare charts" : `Compare charts, ${plan.extraPrice}`}</button>
+              : <Link className="btn primary hot-pink" href={`/buy/synastry?friend=${f.id}`}>Compare charts</Link>}
             <button type="button" className="linklike" onClick={() => { setEditing(f.id); setAdding(false); }}>Edit</button>
             <button type="button" className="linklike" disabled={busy === f.id} onClick={() => remove(f)} aria-label={`Remove ${f.name}`}>Remove</button>
           </div>
           {plan && asking === f.id && (
             <div className="who-wrap">
               <WhoIsThis value={who} onChange={v => { setWho(v); setMsg(""); }} disabled={busy === f.id} />
-              <button type="button" className="btn primary" disabled={busy === f.id} onClick={() => compareIncluded(f)}>{busy === f.id ? "Starting…" : plan.remaining > 0 ? "Start our chart" : `Start our chart, ${plan.extraPrice}`}</button>
+              <button type="button" className={plan.remaining > 0 ? "btn primary" : "btn primary hot-pink"} disabled={busy === f.id} onClick={() => compareIncluded(f)}>{busy === f.id ? "Starting…" : plan.remaining > 0 ? "Start our chart" : `Start our chart, ${plan.extraPrice}`}</button>
             </div>
           )}
           {!plan && <p className="hint">Compare charts opens the Compatibility (Synastry) Reading for you two, {price}.</p>}
@@ -106,7 +106,7 @@ export default function SavedFriends({ friends, me, myName, max, plan, price }: 
           <button type="button" className="linklike" onClick={() => setAdding(false)}>Cancel</button>
         </div>
       ) : friends.length < max ? (
-        <button type="button" className={friends.length ? "btn ghost" : "btn primary"} onClick={() => { setAdding(true); setEditing(null); }}>Add a friend</button>
+        <button type="button" className="btn primary hot-pink" onClick={() => { setAdding(true); setEditing(null); }}>Add a friend</button>
       ) : <p className="hint">You've saved {max} friends, the most an account can hold. Remove one to add another.</p>}
       <p className="hint">Saved friends are private to your account.</p>
     </div>

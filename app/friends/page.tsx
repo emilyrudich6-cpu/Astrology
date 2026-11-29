@@ -139,12 +139,14 @@ export default async function Friends() {
         {!member && <p className="hint">With {TIERS.deep.label} ({TIERS.deep.price.replace(" / ", "/")}): short Synastry, Destiny Connections and Friend Weather with every friend who opts in. Friends only need a free account. Full Synastry is {ONE_TIME.synastry.price} per pair for everyone.</p>}
       </section>
 
-      <section className="narrow panel" id="saved" style={{ maxWidth: 620 }}>
-        <h3>Saved charts</h3>
-        <p className="hint">Charts you&apos;ve typed in yourself, for people who aren&apos;t on Vertex Point. {ONE_TIME.synastry.label}: <Link href="/synastry">see an example</Link>.</p>
-        <SavedFriends friends={saved} me={bigThree(birthFromRow(profile))} myName={profile.name || "You"} max={SAVED_FRIENDS_MAX}
-          price={compat?.price ?? ONE_TIME.synastry.price}
-          plan={perks.compatPerMonth > 0 ? { perMonth: perks.compatPerMonth, remaining: Math.max(0, perks.compatPerMonth - used), extraPrice: ONE_TIME.extra.price, renews } : null} />
+      <section className="narrow" id="saved" aria-labelledby="saved-heading" style={{ maxWidth: 620 }}>
+        <div className="panel saved-charts">
+          <h3 id="saved-heading">Saved charts</h3>
+          <p className="hint">Charts you&apos;ve typed in yourself, for people who aren&apos;t on Vertex Point. {ONE_TIME.synastry.label}: <Link href="/synastry">see an example</Link>.</p>
+          <SavedFriends friends={saved} me={bigThree(birthFromRow(profile))} myName={profile.name || "You"} max={SAVED_FRIENDS_MAX}
+            price={compat?.price ?? ONE_TIME.synastry.price}
+            plan={perks.compatPerMonth > 0 ? { perMonth: perks.compatPerMonth, remaining: Math.max(0, perks.compatPerMonth - used), extraPrice: ONE_TIME.extra.price, renews } : null} />
+        </div>
       </section>
       <p className="narrow hint" style={{ textAlign: "center", paddingBottom: 60 }}><em>For entertainment and self-reflection.</em></p>
     </div>

@@ -63,7 +63,7 @@ export const ONE_TIME: Record<OneTimeKey, {
   bonusTimelineDays?: number; // free timeline included with the purchase
 }> = {
   synastry: {
-    enabled: true, label: "Full Synastry", price: "$8.99", cta: "Get the full tea",
+    enabled: true, label: "Full Synastry", price: "$8.99", cta: "Get the Full Tea",
     blurb: "One time per pair, saved for good. Both chart perspectives, the easy dynamics, the friction points, your strongest contacts and, when both birth times are known, the house overlays.",
     stripeLookupKey: "synastry_full_899", // $8.99 for everyone (earlier prices: "compat_v2" $19, "compat_regular" $11.11)
   },

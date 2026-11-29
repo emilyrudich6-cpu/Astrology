@@ -13,12 +13,12 @@ async function go(url: string, body?: object): Promise<boolean> {
 const OPENING = "Opening secure checkout…";
 export function CheckoutButton({ tier, label, interval = "month", ghost }: { tier: string; label: string; interval?: "month" | "year"; ghost?: boolean }) {
   const [busy, setBusy] = useState(false);
-  return <button className={ghost ? "btn ghost" : "btn"} disabled={busy} onClick={async () => { setBusy(true); if (!(await go("/api/checkout", { tier, interval }))) setBusy(false); }}>{busy ? OPENING : label}</button>;
+  return <button className={ghost ? "btn ghost" : "btn hot-pink"} disabled={busy} onClick={async () => { setBusy(true); if (!(await go("/api/checkout", { tier, interval }))) setBusy(false); }}>{busy ? OPENING : label}</button>;
 }
 export function BuyButton({ product, label, friendId, preset, className }: { product: string; label: string; friendId?: string; preset?: string; className?: string }) {
   const [busy, setBusy] = useState(false);
   const body = friendId ? { product, friend_id: friendId } : preset ? { product, preset } : { product };
-  return <button className={className ?? (friendId || preset ? "btn brass primary" : "btn ghost")} disabled={busy} onClick={async () => { setBusy(true); if (!(await go("/api/buy", body))) setBusy(false); }}>{busy ? (label.endsWith("Free") ? "Starting your chart…" : OPENING) : label}</button>;
+  return <button className={className ?? (friendId || preset ? "btn primary hot-pink" : "btn hot-pink")} disabled={busy} onClick={async () => { setBusy(true); if (!(await go("/api/buy", body))) setBusy(false); }}>{busy ? (label.endsWith("Free") ? "Starting your chart…" : OPENING) : label}</button>;
 }
 /** Synastry with someone whose details are already known (a saved friend, or the founder preset):
  *  asks "Who is this to you?" first, then starts the reading or checkout. */
@@ -35,7 +35,7 @@ export function CompareStart({ label, friendId, preset, initialWho }: { label: s
     <div className="who-wrap">
       <WhoIsThis value={who} onChange={v => { setWho(v); setErr(""); }} disabled={busy} />
       {err && <p className="error" role="alert">{err}</p>}
-      <button type="button" className="btn brass primary" disabled={busy} onClick={start}>{busy ? (label.endsWith("Free") ? "Starting your chart…" : OPENING) : label}</button>
+      <button type="button" className="btn primary hot-pink" disabled={busy} onClick={start}>{busy ? (label.endsWith("Free") ? "Starting your chart…" : OPENING) : label}</button>
     </div>
   );
 }

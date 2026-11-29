@@ -55,7 +55,7 @@ export default async function SampleDeepDive() {
   const can = (await availability().catch(() => null))?.deepdive ?? false;
   const free = LAUNCH_DEEPDIVE.on;
   const cta = can
-    ? <Link className="btn primary" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>{free ? LAUNCH_DEEPDIVE.cta : `${ONE_TIME.deepdive.cta} · ${ONE_TIME.deepdive.price}`}</Link>
+    ? <Link className="btn primary hot-pink" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>{free ? LAUNCH_DEEPDIVE.cta : `${ONE_TIME.deepdive.cta} · ${ONE_TIME.deepdive.price}`}</Link>
     : <span className="hint">The Natal Chart Deep Dive is coming soon.</span>;
   return (
     <section className="reading narrow">

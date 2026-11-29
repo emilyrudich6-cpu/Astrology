@@ -44,7 +44,7 @@ export default function DeepDiveTeaser({ chart, birth, uncertain = [], canBuy }:
       {facts.length > 0 && (
         <p className="teaser-cta">
           {canBuy
-            ? <Link className="btn" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>{LAUNCH_DEEPDIVE.on ? `${LAUNCH_DEEPDIVE.cta} · Free` : `${ONE_TIME.deepdive.cta} · ${ONE_TIME.deepdive.price}`}</Link>
+            ? <Link className="btn hot-pink" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>{LAUNCH_DEEPDIVE.on ? `${LAUNCH_DEEPDIVE.cta} · Free` : `${ONE_TIME.deepdive.cta} · ${ONE_TIME.deepdive.price}`}</Link>
             : <span className="hint">The Natal Chart Deep Dive is coming soon.</span>}
           <Link href="/deep-dive">See an example</Link>
         </p>
@@ -53,7 +53,7 @@ export default function DeepDiveTeaser({ chart, birth, uncertain = [], canBuy }:
         <div className="teaser-date">
           <span className="teaser-label">One date from your timeline, free</span>
           <p><strong className="hl">{next.when}</strong> <strong>{next.title}.</strong> {next.text}</p>
-          <p className="hint">Members get three of these every month, plus a timeline of every exact date. <Link href="/#plans">{TIERS.deep.label}, {TIERS.deep.price.replace(" / ", "/")}</Link></p>
+          <p className="hint">Members get three of these every month, plus a timeline of every exact date. <Link href="/plans">{TIERS.deep.label}, {TIERS.deep.price.replace(" / ", "/")}</Link></p>
         </div>
       )}
     </section>

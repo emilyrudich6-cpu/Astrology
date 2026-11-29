@@ -61,7 +61,7 @@ export default function FounderCompare({ fullCta }: { fullCta: string }) {
       {res.note.map((n, i) => <p key={i} className="hint">{n}</p>)}
       <p className="hint">A preview, for entertainment and self-reflection.</p>
       <div className="duo-cta">
-        <Link className="btn brass primary" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{fullCta}</Link>
+        <Link className="btn primary hot-pink" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{fullCta}</Link>
         <p className="hint"><button type="button" className="linklike" onClick={() => setRes(null)}>Change my answer</button></p>
       </div>
     </div>

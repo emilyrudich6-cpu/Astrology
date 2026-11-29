@@ -73,7 +73,7 @@ export function TopicInsight({ b }: { b: string }) {
         </div>
       )}
       {topic && topic !== "love" && !busy && (
-        <p className="hint">Your full timeline shows every date like this, each month. <Link href="/#plans">See plans</Link></p>
+        <p className="hint">Your full timeline shows every date like this, each month. <Link href="/plans">See plans</Link></p>
       )}
     </div>
   );

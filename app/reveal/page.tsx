@@ -26,7 +26,7 @@ export default async function Reveal() {
           <h1 style={{ fontSize: "var(--step-2)" }}>{r.you === "You" ? "Your" : `${r.you}'s`} {r.yourPoint} {r.aspect} {r.them}&apos;s {r.theirPoint}</h1>
           <p className="fc-orb">Orb {r.orbText}</p>
           <p>{r.line}</p>
-          <p><Link className="btn brass primary" href={data?.person_id ? `/buy/synastry?friend=${data.person_id}` : "/buy/synastry"}>{ONE_TIME.synastry.cta} · {ONE_TIME.synastry.price}</Link></p>
+          <p><Link className="btn primary hot-pink" href={data?.person_id ? `/buy/synastry?friend=${data.person_id}` : "/buy/synastry"}>{ONE_TIME.synastry.cta} · {ONE_TIME.synastry.price}</Link></p>
           <p className="hint">{r.them}&apos;s chart is saved privately to your account under <Link href="/friends#saved">Saved charts</Link>.</p>
         </div>
       )}

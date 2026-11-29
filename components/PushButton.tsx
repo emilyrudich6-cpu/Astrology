@@ -34,5 +34,5 @@ export default function PushButton({ vapidKey, label = "Turn on alerts" }: { vap
   if (state === "blocked") return <p className="hint">Alerts are blocked. Turn them on for this site in your browser settings.</p>;
   if (state === "ios-install") return <p className="hint">On iPhone: tap Share, then Add to Home Screen, open the site from your home screen and come back here.</p>;
   if (state === "unsupported") return <p className="hint">This browser can't show alerts. You'll still get an email.</p>;
-  return <button className="btn alerts-btn" disabled={state === "checking"} onClick={enable}>{label}</button>;
+  return <button className="btn hot-pink alerts-btn" disabled={state === "checking"} onClick={enable}>{label}</button>;
 }

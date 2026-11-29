@@ -90,7 +90,7 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
           <p className="hint">{free
             ? <>Your first Full Synastry chart is free through {BLACK_FRIDAY.endsLabel}. One per account, no card needed. The regular price is {offer.price} per pair, paid once, and your chart stays saved so you can revisit it anytime.</>
             : <>Full Synastry is {offer.price} per pair, paid once, and your chart stays saved so you can revisit it anytime.</>}</p>
-          <p className="member-link"><Link href="/#plans">Or join {TIERS.deep.label} and save synastry with all of your friends.</Link></p>
+          <p className="member-link"><Link href="/plans">Or join {TIERS.deep.label} and save synastry with all of your friends.</Link></p>
           <p className="member-small">{TIERS.deep.price.replace(" / ", "/")} · Short synastry charts and Destiny Connections with friends who opt in.</p>
         </div>
         {/* Right under the main form: "Don't know anyone?" → Compare your chart with Emily (always Platonic) */}

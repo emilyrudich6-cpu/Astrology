@@ -1,4 +1,4 @@
-// What's for sale, in one place: the homepage list, the sign-up summary and the buy pages all read this.
+// What's for sale, in one place: the Plans page, the sign-up summary and the buy pages all read this.
 import { ONE_TIME, TIERS } from "./config";
 import { priceMatches } from "./stripe";
 import { LAUNCH_DEEPDIVE, freeDeepDiveLive, blackFridayLive, BLACK_FRIDAY } from "./promo";

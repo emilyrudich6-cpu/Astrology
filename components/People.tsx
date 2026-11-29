@@ -47,7 +47,7 @@ export default function People({ people, max, remaining, perMonth, extraPrice }:
             <li key={p.id}>
               <span><strong>{p.name}</strong> <span className="hint">{p.relationship}</span></span>
               <span className="people-actions">
-                <button className="btn small" disabled={busy === p.id} onClick={() => read(p)}>{busy === p.id ? "Starting…" : remaining > 0 ? "Read us" : `Read us, ${extraPrice}`}</button>
+                <button className={remaining > 0 ? "btn small" : "btn small hot-pink"} disabled={busy === p.id} onClick={() => read(p)}>{busy === p.id ? "Starting…" : remaining > 0 ? "Read us" : `Read us, ${extraPrice}`}</button>
                 <button className="btn ghost small" onClick={() => remove(p)} aria-label={`Remove ${p.name}`}>Remove</button>
               </span>
             </li>
