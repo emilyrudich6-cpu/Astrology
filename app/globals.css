@@ -1096,3 +1096,8 @@ details.dash-fold > summary { padding: 16px 0; min-height: 48px; }
 .person-comparisons { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
 .person-comparisons a:first-child { display: flex; justify-content: space-between; gap: 10px; }
 .person-extras { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 0; font-size: .88rem; }
+@media (max-width: 600px) {
+  .plan-rows li:has(.plan-promo) .plan-price { grid-column: 1 / -1; }
+  .plan-rows li:has(.plan-promo) > .btn, .plan-rows li:has(.plan-promo) > .plan-soon { justify-self: start; }
+  .plan-promo { margin-left: 6px; }
+}
