@@ -82,7 +82,7 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
             <>
               {friendId && <div className="notice">We couldn't find that saved friend, so enter their details below.</div>}
               <h2 style={{ fontSize: "var(--step-1)" }}>Their birth details</h2>
-              <BirthForm endpoint="/api/buy" extra={{ product: "synastry" }} askWho theirs nameLabel="Their name" submitLabel={cta} />
+              <BirthForm endpoint="/api/buy" extra={{ product: "synastry" }} askWho whoHeading="What type of synastry?" theirs nameLabel="Their name" submitLabel={cta} />
             </>
           )}
         </>
