@@ -28,12 +28,12 @@ export default async function Reading({ params }: { params: Promise<{ id: string
     if (!access.ok) return (
       <section className="narrow reading">
         <p className="no-print"><Link href="/friends">Back to Friends</Link></p>
-        <h1 style={{ fontSize: "var(--step-2)" }}>This reading is closed</h1>
+        <h1 style={{ fontSize: "var(--step-2)" }}>This chart is closed</h1>
         <p>{CLOSED_REASON[access.reason]}</p>
       </section>
     );
   }
-  if (!r.body) return <section className="narrow reading"><p>This reading hasn't been written yet.</p></section>;
+  if (!r.body) return <section className="narrow reading"><p>This chart hasn't been written yet.</p></section>;
   if (r.user_id === user.id && !r.read_at) await db.from("readings").update({ read_at: new Date().toISOString() }).eq("id", id);
   // The Deep Dive opens with the chart and its tables, so it needs the owner's birth details
   let chart = null;
@@ -49,7 +49,7 @@ export default async function Reading({ params }: { params: Promise<{ id: string
   }
   return (
     <section className={`reading ${r.body.startsWith('{"v":') ? "" : "narrow"}`}>
-      <p className="narrow no-print"><Link href="/dashboard">Back to my readings</Link></p>
+      <p className="narrow no-print"><Link href="/dashboard">Back to My Charts</Link></p>
       {r.kind === "fullchart" && <OpenOnHash />}
       {admin && !r.delivered_at && <div className="notice narrow">Admin preview: not delivered yet (due {new Date(r.deliver_at).toLocaleString()}).</div>}
       {r.body.startsWith('{"v":') ? <ReadingBody body={r.body}>{friendCards}{r.kind === "fullchart" && r.user_id === user.id && <AudioPreorder />}</ReadingBody>

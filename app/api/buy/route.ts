@@ -6,7 +6,7 @@ import { parseBirth } from "@/lib/validate";
 import { claimFreeSynastry, BLACK_FRIDAY, claimFreeDeepDive, LAUNCH_DEEPDIVE } from "@/lib/promo";
 import { writeNow } from "@/lib/pipeline";
 import { emilyPersonRow } from "@/lib/emily";
-import { isWho } from "@/lib/relationship";
+import { isWho, normalizeWho } from "@/lib/relationship";
 import { memberPerks } from "@/lib/plans";
 import { compareAccess, CLOSED_REASON, pairKey } from "@/lib/friendships";
 
@@ -59,13 +59,13 @@ export async function POST(req: Request) {
     const { data: have } = await db.from("readings").select("id").eq("user_id", user.id).eq("friend_id", fid).neq("status", "failed").limit(1).maybeSingle();
     if (have) return NextResponse.json({ url: `/friends/${fid}?reading=${have.id}` }); // one time per pair: already theirs
     metadata.friend_id = fid;
-    metadata.relationship = isWho(body.relationship) ? body.relationship : "friend";
+    metadata.relationship = normalizeWho(body.relationship) ?? "platonic";
     metadata.chart_key = pairKey(access.viewer, access.friend);
   } else if (product === "synastry" && body.preset === "emily") {
     // "Run synastry with Emily": her details come from the server, never from the browser
     const row = emilyPersonRow();
     if (!row) return NextResponse.json({ error: "This isn't available right now." }, { status: 400 });
-    const { data: person } = await db.from("people").insert({ user_id: user.id, purchased: true, ...row, relationship: isWho(body.relationship) ? body.relationship : row.relationship }).select("id").single();
+    const { data: person } = await db.from("people").insert({ user_id: user.id, purchased: true, ...row, relationship: normalizeWho(body.relationship) ?? "platonic" }).select("id").single();
     if (!person) return NextResponse.json({ error: "Couldn't start it. Try again." }, { status: 500 });
     metadata.person_id = person.id;
   } else if (product === "synastry" && typeof body.friend_id === "string" && body.friend_id) {
@@ -73,12 +73,12 @@ export async function POST(req: Request) {
     const { data: friend } = await db.from("people").select("id").eq("id", body.friend_id).eq("user_id", user.id).eq("purchased", false).maybeSingle();
     if (!friend) return NextResponse.json({ error: "We couldn't find that friend. Go back and try again." }, { status: 404 });
     // "Who is this to you?" was just answered: the reading is written for that relationship
-    if (isWho(body.relationship)) await db.from("people").update({ relationship: body.relationship }).eq("id", friend.id);
+    if (isWho(body.relationship)) await db.from("people").update({ relationship: normalizeWho(body.relationship) }).eq("id", friend.id);
     metadata.person_id = friend.id;
   } else if (product === "synastry") {
     const parsed = parseBirth(body);
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
-    const relationship = RELATIONSHIPS.includes(body.relationship) ? body.relationship : "partner";
+    const relationship = normalizeWho(body.relationship) ?? "platonic";
     const { data: person } = await db.from("people").insert({ user_id: user.id, relationship, purchased: true, ...parsed.value }).select("id").single();
     if (!person) return NextResponse.json({ error: "Couldn't save their details. Try again." }, { status: 500 });
     metadata.person_id = person.id;
@@ -106,7 +106,7 @@ export async function POST(req: Request) {
   if (product === "extra") {
     const { data: person } = await db.from("people").select("id").eq("id", body.person_id).eq("user_id", user.id).maybeSingle();
     if (!person) return NextResponse.json({ error: "Choose someone from Your People." }, { status: 400 });
-    if (isWho(body.relationship)) await db.from("people").update({ relationship: body.relationship }).eq("id", person.id);
+    if (isWho(body.relationship)) await db.from("people").update({ relationship: normalizeWho(body.relationship) }).eq("id", person.id);
     metadata.person_id = person.id;
   }
 

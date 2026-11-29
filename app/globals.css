@@ -938,3 +938,19 @@ details.dash-fold > summary { padding: 16px 0; min-height: 48px; }
 .growth-preview p { color: var(--paper); }
 .btn.hot-pink.outlined { box-shadow: 0 0 0 1px #1d0a22, 0 8px 24px -10px rgba(255, 45, 149, .8); }
 .example-h { display: inline; font-size: var(--step-2); }
+/* Platonic / Romantic picker: two cards with a short description */
+.who-choices.two .who-choice { display: flex; flex-direction: column; gap: 4px; border-radius: 18px; padding: 12px 12px; text-align: left; line-height: 1.25; }
+.who-label { font-weight: 700; font-size: 1rem; }
+.who-hint { font-weight: 400; font-size: .8rem; opacity: .85; }
+.type-label { font: 700 .74rem/1 var(--body); letter-spacing: .14em; text-transform: uppercase; color: #ffb8de; margin: 0 0 6px; }
+/* Synastry page: big "Synastry" heading, membership link, Emily example at the bottom */
+.duo-hero h1 { font-size: clamp(2.6rem, 11vw, 3.6rem); margin-bottom: .2em; }
+.member-link { margin: 18px 0 2px; }
+.member-link a { color: #ff2d95; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.member-small { font-size: .82rem; color: #e6dcf2; margin: 0; }
+.founder-bottom { text-align: center; padding: 10px 0 60px; }
+.founder-q { font-family: var(--body); font-weight: 800; font-size: 1.3rem; margin: 0 0 4px; }
+.founder-link { color: #ff2d95; font-weight: 700; font-size: 1rem; }
+.founder-bottom .founder-form, .founder-bottom .founder-result { text-align: left; }
+.fc-names { font-family: var(--body); font-weight: 800; font-size: 1.25rem; margin: 0 0 4px; }
+.who-first { text-align: left; }

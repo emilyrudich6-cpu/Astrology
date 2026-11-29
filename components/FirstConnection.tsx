@@ -1,14 +1,19 @@
 "use client";
-// First Connection · Free: your details, their details, "Who is this to you?", then one real connection.
+// First Connection · Free: the synastry type first, then your details, their details, then one real connection.
 // No account needed to see it; saving it asks for one and carries the result through signup.
 import { useState } from "react";
 import BirthForm from "./BirthForm";
+import WhoIsThis from "./WhoIsThis";
+import { typeLabel } from "@/lib/relationship";
 
-type Result = { you: string; them: string; aspect: string; yourPoint: string; theirPoint: string; orbText: string; line: string; approximate: boolean };
+type Result = { relationship?: string; you: string; them: string; aspect: string; yourPoint: string; theirPoint: string; orbText: string; line: string; approximate: boolean };
 const KEY = "vp_first_connection";
 
 export default function FirstConnection({ signedIn, fullCta }: { signedIn: boolean; fullCta: string }) {
-  const [open, setOpen] = useState(false);
+  // The type comes first; nothing is selected to start
+  const [who, setWho] = useState<string | null>(null);
+  const [typed, setTyped] = useState(false);
+  const [err, setErr] = useState("");
   const [me, setMe] = useState<Record<string, unknown> | null>(null);
   const [res, setRes] = useState<{ result?: Result; token?: string; used?: boolean; none?: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -25,11 +30,19 @@ export default function FirstConnection({ signedIn, fullCta }: { signedIn: boole
     setSaving(false); setMsg(j.error ?? "That didn't save. Try again.");
   }
 
-  if (!open) return <button type="button" className="btn hot-pink" onClick={() => setOpen(true)}>Reveal my first connection · Free</button>;
+  if (!typed) return (
+    <div className="who-first">
+      <WhoIsThis value={who} heading="What type of synastry?" onChange={v => { setWho(v); setErr(""); }} />
+      {err && <p className="error" role="alert">{err}</p>}
+      <button type="button" className="btn hot-pink" onClick={() => (who ? setTyped(true) : setErr("Choose Platonic or Romantic first."))}>Continue</button>
+    </div>
+  );
   if (res?.result) {
     const r = res.result;
     return (
       <div className="fc-result" aria-live="polite">
+        <p className="type-label">{typeLabel(r.relationship ?? who)}</p>
+        <p className="fc-names">{r.you === "You" ? "You" : r.you} + {r.them}</p>
         <p className="fc-kicker">✦ Your first connection{res.used ? " (already revealed on this account)" : ""}</p>
         <h3>{r.you === "You" ? "Your" : `${r.you}'s`} {r.yourPoint} {r.aspect} {r.them}&apos;s {r.theirPoint}</h3>
         <p className="fc-orb">Orb {r.orbText}{r.approximate ? " · a birth time is missing, so this was checked across the whole day" : ""}</p>
@@ -44,12 +57,12 @@ export default function FirstConnection({ signedIn, fullCta }: { signedIn: boole
     <div className="founder-form">
       {res?.none && <p className="notice">No single contact stood out clearly between these two charts. Try adding a birth time.</p>}
       {!me ? (
-        <><h3>Your birth details</h3><BirthForm endpoint="" submitLabel="Next: their details" onCollect={setMe} /></>
+        <><p className="who-summary">{typeLabel(who)} <button type="button" className="linklike" onClick={() => setTyped(false)}>Change</button></p><h3>Your birth details</h3><BirthForm endpoint="" submitLabel="Next: their details" onCollect={setMe} /></>
       ) : (
         <>
-          <p className="who-summary">You: {String(me.name || "you")} · {String(me.birth_date)} <button type="button" className="linklike" onClick={() => setMe(null)}>Edit</button></p>
+          <p className="who-summary">{typeLabel(who)} · You: {String(me.name || "you")} · {String(me.birth_date)} <button type="button" className="linklike" onClick={() => setMe(null)}>Edit</button></p>
           <h3>Their birth details</h3>
-          <BirthForm endpoint="/api/free/reveal" askWho theirs nameLabel="Their name" submitLabel="Reveal my first connection · Free"
+          <BirthForm endpoint="/api/free/reveal" askWho initialWho={who} theirs nameLabel="Their name" submitLabel="Reveal my first connection · Free"
             extra={{ me: JSON.stringify(me) }} onResult={j => setRes(j)} />
         </>
       )}

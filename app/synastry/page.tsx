@@ -14,7 +14,7 @@ import FounderCompare from "@/components/FounderCompare";
 import FirstConnection from "@/components/FirstConnection";
 
 export const metadata: Metadata = {
-  title: "Synastry Reading · Vertex Point",
+  title: "Synastry · Vertex Point",
   description: "Your chart next to theirs: attraction, communication, friction, the patterns you repeat, and when your timelines line up.",
 };
 
@@ -80,25 +80,18 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
   return (
     <div className="duo">
       <section className="narrow duo-hero">
-        <p className="duo-kicker">Synastry Reading</p>
-        <h1>Now meet their <span className="nowrap">chart <span className="emoji" role="img" aria-label="heart on fire">❤️‍🔥</span></span></h1>
-        <p className="support">Your chart next to theirs, calculated to the minute: what pulls you together, how you talk, where you rub, and the dates your timelines line up.</p>
-        <ul className="duo-labels" aria-label="Works for any kind of connection">
-          <li>Family</li><li>Friends</li><li>Attraction</li><li>Romance</li>
-        </ul>
-        <div className="duo-cta bubble">
-          {/* Public sample: display names and this excerpt only */}
-          <figure className="sample-card" id="first">
-            <figcaption>Sample reading</figcaption>
-            <p className="sample-names">Emily &amp; S.</p>
-            <p className="sample-title">Same direction, familiar rhythm</p>
-            <blockquote>&ldquo;Your North Nodes are only 0°03′ apart. In this reading, that suggests a shared sense of where you&apos;re headed, along with some familiar habits you might fall back into together.&rdquo;</blockquote>
-          </figure>
+        <h1>Synastry</h1>
+        <p className="support">Overlay your birth chart with someone else&apos;s to see how your astrological placements interact. Try it with a friend, a crush, or a partner.</p>
+        <div className="duo-cta bubble" id="first">
+          {/* The real picker comes first: Platonic or Romantic, then birth details */}
           <FirstConnection signedIn={signedIn} fullCta={ctaLabel} />
           <p className="hint">Free: one real connection between two charts, with the aspect and exact orb. No account needed to see it.</p>
           <p style={{ marginTop: 14 }}><Link className="btn hot-pink" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{ctaLabel}</Link></p>
-          {free && <p className="hint"><strong>Black Friday:</strong> your first Full Synastry is free (usually {offer.price}). One per account, through {BLACK_FRIDAY.endsLabel}. No card needed.</p>}
-          <p className="hint">Full Synastry is {offer.price}, one time per pair, and saved so you can reopen it any time. Or join <Link href="/#plans">{TIERS.deep.label}, {TIERS.deep.price.replace(" / ", "/")}</Link> for short Synastry and Destiny Connections with every friend who opts in.</p>
+          <p className="hint">{free
+            ? <>Your first Full Synastry chart is free through {BLACK_FRIDAY.endsLabel}. One per account, no card needed. The regular price is {offer.price} per pair, paid once, and your chart stays saved so you can revisit it anytime.</>
+            : <>Full Synastry is {offer.price} per pair, paid once, and your chart stays saved so you can revisit it anytime.</>}</p>
+          <p className="member-link"><Link href="/#plans">Or join {TIERS.deep.label} and save synastry with all of your friends.</Link></p>
+          <p className="member-small">{TIERS.deep.price.replace(" / ", "/")} · Short synastry charts and Destiny Connections with friends who opt in.</p>
         </div>
         <div className="duo-wheels compact" aria-label="Two charts overlapping">
           <div className="w1">{wheel(a, "Mara's chart (fictional)")}</div>
@@ -106,24 +99,12 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
         </div>
       </section>
 
-      {emilyReady() && (
-        <section className="narrow" id="founder">
-          <div className="bubble founder-card">
-            <h2>See an example with Emily&apos;s chart</h2>
-            <p className="support">My chart&apos;s already here. Add your birth details and let&apos;s see if we get along.</p>
-            <p className="founder-free">Free, no account needed</p>
-            <FounderCompare fullCta={free ? "Compare with someone in your life · Free" : `Compare with someone in your life · ${offer.price}`} />
-            <p className="founder-sign">Emily</p>
-          </div>
-        </section>
-      )}
-
       {openExample === "1" && <section className="narrow duo-example" id="example">
         <details className="example-fold" open>
-          <summary><h2 className="example-h">Full example reading</h2></summary>
-          <p className="duo-label">Example reading. Mara and Theo are fictional, and so are their birth details.</p>
+          <summary><h2 className="example-h">Full example chart</h2></summary>
+          <p className="duo-label">Example chart. Mara and Theo are fictional, and so are their birth details.</p>
           <figure className="duo-insight">
-            <figcaption>From Mara &amp; Theo&apos;s reading <span>(fictional)</span>{quote && <> · {quote.aspect}</>}</figcaption>
+            <figcaption>From Mara &amp; Theo&apos;s chart <span>(fictional)</span>{quote && <> · {quote.aspect}</>}</figcaption>
             <blockquote>{quote ? quote.line : "Her Aries Sun trines his Venus in Leo, less than a degree from exact: he admires her nerve, and she lights up around his warmth."}</blockquote>
           </figure>
           <nav className="duo-jump" aria-label="Jump to a part of the example">
@@ -156,7 +137,14 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
           )}
         </details>
       </section>}
-      <div className="narrow" style={{ paddingBottom: 40 }}><Invite /></div>
+      <div className="narrow" style={{ paddingBottom: 10 }}><Invite /></div>
+
+      {/* Very bottom: "Don't know anyone?" → Compare your chart with Emily (always platonic) */}
+      {emilyReady() && (
+        <section className="narrow founder-bottom" id="founder">
+          <FounderCompare fullCta={free ? "Compare with someone in your life · Free" : `Compare with someone in your life · ${offer.price}`} />
+        </section>
+      )}
     </div>
   );
 }

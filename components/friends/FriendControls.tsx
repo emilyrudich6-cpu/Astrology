@@ -63,7 +63,7 @@ export function RemoveFriend({ friendId, name }: { friendId: string; name: strin
   const router = useRouter();
   return (
     <button type="button" className="linklike" disabled={busy} onClick={async () => {
-      if (!confirm(`Remove ${name} as a friend? Any readings you two have opened will close.`)) return;
+      if (!confirm(`Remove ${name} as a friend? Any charts you two have opened will close.`)) return;
       setBusy(true); await post({ action: "remove", friendId }); router.push("/friends"); router.refresh();
     }}>{busy ? "Removing…" : "Remove friend"}</button>
   );
@@ -79,13 +79,13 @@ export function FriendFullSynastry({ friendId, label }: { friendId: string; labe
       <WhoIsThis value={who} onChange={v => { setWho(v); setErr(""); }} disabled={busy} />
       {err && <p className="error" role="alert">{err}</p>}
       <button type="button" className="btn brass primary" disabled={busy} onClick={async () => {
-        if (!who) { setErr("Choose who this is to you."); return; }
+        if (!who) { setErr("Choose Platonic or Romantic first."); return; }
         setBusy(true);
         const r = await fetch("/api/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ product: "synastry", friend_account_id: friendId, relationship: who }) }).catch(() => null);
         const j = r ? await r.json().catch(() => ({})) : {};
         if (j.url) { location.href = j.url; return; }
         setBusy(false); setErr(j.error ?? "Checkout didn't open. Try again.");
-      }}>{busy ? (label.endsWith("Free") ? "Starting your reading…" : "Opening secure checkout…") : label}</button>
+      }}>{busy ? (label.endsWith("Free") ? "Starting your chart…" : "Opening secure checkout…") : label}</button>
     </div>
   );
 }

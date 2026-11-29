@@ -21,6 +21,8 @@ const label = (n: string) => (n === "Ascendant" ? "Rising" : n);
 export const TAGS = ["SWEET", "HEAT", "GLUE", "INTENSE", "ELECTRIC", "FOGGY", "FRICTION"] as const;
 
 export const SUBTITLE: Record<string, string> = {
+  platonic: "a platonic synastry: whose planets land in whose houses",
+  romantic: "a romantic synastry: whose planets land in whose houses",
   partner: "a love synastry: whose planets land in whose houses",
   crush: "a love synastry: whose planets land in whose houses",
   ex: "a synastry of what you shared: whose planets land in whose houses",

@@ -80,7 +80,7 @@ export default async function FriendPage({ params, searchParams }: { params: Pro
                 {along.approximate && <p className="hint">One birth time is missing, so only contacts that hold all day are shown.</p>}
               </div>
             ) : (
-              <p className="hint">The short reading, Destiny Connections and Friend Weather are part of <Link href="/dashboard?plan=deep">{TIERS.deep.label}, {TIERS.deep.price.replace(" / ", "/")}</Link>. {f.name} only needs a free account.</p>
+              <p className="hint">The short synastry chart, Destiny Connections and Friend Weather are part of <Link href="/dashboard?plan=deep">{TIERS.deep.label}, {TIERS.deep.price.replace(" / ", "/")}</Link>. {f.name} only needs a free account.</p>
             )}
           </div>
 

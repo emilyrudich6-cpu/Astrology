@@ -1,19 +1,27 @@
-// "Who is this to you?": the one question every synastry flow asks before a reading is written.
+// The one connection-type question every synastry flow asks: Platonic or Romantic.
+// Older saved choices (Friend, Family, Partner, crush, ex, coworker…) map onto these two.
 export const WHO = [
-  { value: "friend", label: "Friend" },
-  { value: "partner", label: "Partner" },
-  { value: "family", label: "Family" },
+  { value: "platonic", label: "Platonic", hint: "Friends, family, or any non-romantic connection" },
+  { value: "romantic", label: "Romantic", hint: "A crush, someone you're dating, or a partner" },
 ] as const;
 export type Who = (typeof WHO)[number]["value"];
-export const isWho = (v: unknown): v is Who => WHO.some(w => w.value === v);
 
-/** How the reading should be framed, for the writer. Older saved relationships (crush, ex, coworker…) map onto these. */
+const ROMANTIC = new Set(["romantic", "partner", "crush", "ex"]);
+const KNOWN = new Set(["platonic", "romantic", "friend", "family", "partner", "crush", "ex", "business partner", "coworker"]);
+
+/** Any stored or posted value → platonic | romantic (unknown values aren't accepted) */
+export function normalizeWho(v: unknown): Who | null {
+  if (typeof v !== "string" || !KNOWN.has(v)) return null;
+  return ROMANTIC.has(v) ? "romantic" : "platonic";
+}
+export const isWho = (v: unknown): boolean => normalizeWho(v) !== null;
+
+/** "Platonic Synastry" / "Romantic Synastry", shown above both names */
+export const typeLabel = (v: unknown) => (normalizeWho(v) === "romantic" ? "Romantic Synastry" : "Platonic Synastry");
+
+/** How the reading should be framed, for the writer */
 export function toneFor(relationship: string): string {
-  if (["partner", "crush", "ex"].includes(relationship))
-    return "This is a romantic relationship: frame everything around attraction, intimacy, dating, commitment and how they are as a couple, with romantic examples.";
-  if (relationship === "family")
-    return "This is a family relationship: frame everything around home, family roles, care, old patterns between relatives and growing up, with family examples. No romance or attraction language.";
-  if (["business partner", "coworker"].includes(relationship))
-    return "This is a working relationship: frame everything around collaboration, decisions, roles and working styles, with work examples. No romance language.";
-  return "This is a friendship: frame everything around how they hang out, support each other, talk, laugh and fall out, with friendship examples. No romance or attraction language.";
+  if (normalizeWho(relationship) === "romantic")
+    return "This is a romantic connection. It could be a crush, someone new or an established partner, so use language that fits all of those: attraction, chemistry, closeness and how they are together, without assuming they're already a couple or that they aren't.";
+  return "This is a platonic connection: friends, family or any non-romantic bond. Say \"you two\", and use examples that fit both friends and relatives (hanging out, support, talking, old patterns, falling out and making up). No romance, dating or attraction language.";
 }

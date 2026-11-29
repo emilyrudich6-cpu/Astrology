@@ -29,11 +29,11 @@ export default function People({ people, max, remaining, perMonth, extraPrice }:
     setBusy(null);
     if (j.needsExtra) { await buyExtra(p.id); return; }
     if (!r.ok) { setMsg(j.error ?? "That didn't work. Try again."); return; }
-    setMsg(`Your reading with ${p.name} is being written. It'll be in your readings in about two minutes.`);
+    setMsg(`Your chart with ${p.name} is being written. It'll be in My Charts in about two minutes.`);
     router.refresh();
   }
   async function remove(p: Person) {
-    if (!confirm(`Remove ${p.name}? Readings you already have stay in your inbox.`)) return;
+    if (!confirm(`Remove ${p.name}? Charts you already have stay in your inbox.`)) return;
     await fetch(`/api/people?id=${p.id}`, { method: "DELETE" });
     router.refresh();
   }
@@ -60,7 +60,7 @@ export default function People({ people, max, remaining, perMonth, extraPrice }:
       )}
       {adding && (
         <BirthForm endpoint="/api/people" submitLabel={remaining > 0 ? "Save and read us" : "Save them"} withRelationship
-          onDone={() => { setAdding(false); setMsg(remaining > 0 ? "Saved. Your reading is being written and will be ready in about two minutes." : `Saved. Tap "Read us, ${extraPrice}" when you want a reading.`); router.refresh(); }} />
+          onDone={() => { setAdding(false); setMsg(remaining > 0 ? "Saved. Your chart is being written and will be ready in about two minutes." : `Saved. Tap "Read us, ${extraPrice}" when you want a reading.`); router.refresh(); }} />
       )}
     </div>
   );

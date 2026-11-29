@@ -1,6 +1,7 @@
 import ChartWheel from "@/components/ChartWheel";
 import { Rich, Inline, byId } from "./Rich";
 import type { SynastryDoc } from "@/lib/synastry-doc";
+import { typeLabel } from "@/lib/relationship";
 
 const TAG_CLASS: Record<string, string> = {
   SWEET: "tag-sweet", HEAT: "tag-heat", GLUE: "tag-glue", INTENSE: "tag-intense", ELECTRIC: "tag-electric", FOGGY: "tag-foggy", FRICTION: "tag-friction",
@@ -30,6 +31,7 @@ export default function SynastryView({ doc }: { doc: SynastryDoc }) {
           {c.wheels.map((w, i) => <ChartWheel key={i} planets={w.planets} cusps={w.cusps} asc={w.asc} label={i ? B.name : A.name} />)}
         </div>
         <div className="doc-cover-text">
+          <p className="type-label">{typeLabel(c.header.relationship)}</p>
           <h1>{A.name} + {B.name}</h1>
           <p className="doc-cover-sub">{c.header.subtitle}</p>
         </div>

@@ -1,5 +1,5 @@
 "use client";
-// "Unlock a free synastry reading": the inviter's link and where their reward stands.
+// "Unlock a free synastry chart": the inviter's link and where their reward stands.
 import { useState } from "react";
 import Link from "next/link";
 import type { InviteState } from "@/lib/referrals";
@@ -25,8 +25,8 @@ export default function InviteCard({ link, state, signedIn = true }: { link: str
   return (
     <section className="card invite" aria-labelledby="invite-h">
       <svg className="orbits" viewBox="0 0 160 160" aria-hidden><circle cx="62" cy="80" r="46" /><circle cx="98" cy="80" r="46" /></svg>
-      <h3 id="invite-h">Unlock a free synastry reading</h3>
-      <p>Invite a friend to Vertex Point. Once they sign up and create their free birth chart, you&apos;ll unlock a free synastry reading with them.</p>
+      <h3 id="invite-h">Unlock a free synastry chart</h3>
+      <p>Invite a friend to Vertex Point. Once they sign up and create their free birth chart, you&apos;ll unlock a free synastry chart with them.</p>
       {!signedIn && <Link className="btn small" href="/login?next=%2Fsynastry">Sign in to get your invite link</Link>}
       {showLink && (
         <>
@@ -41,7 +41,7 @@ export default function InviteCard({ link, state, signedIn = true }: { link: str
           {state.kind === "declined" && <>{state.friend} chose not to share their chart, so your free reading will go to the next friend who joins.</>}
           {state.kind === "ready" && "Credit ready ♡"}
           {state.kind === "waiting_share" && <>Credit ready ♡ We&apos;ve asked {state.friend} to share their chart for your reading. You can start it as soon as they say yes.</>}
-          {state.kind === "writing" && <>Your free reading with {state.friend} is being written now. It&apos;ll be in your readings in a few minutes.</>}
+          {state.kind === "writing" && <>Your free reading with {state.friend} is being written now. It&apos;ll be in My Charts in a few minutes.</>}
           {state.kind === "redeemed" && <>Redeemed ✓ <Link href={`/reading/${state.readingId}`}>Read You &amp; {state.friend}</Link></>}
           {state.kind === "failed" && <>Writing your reading with {state.friend} didn&apos;t work. Try again; it&apos;s still free.</>}
         </p>

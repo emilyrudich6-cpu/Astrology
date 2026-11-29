@@ -36,7 +36,7 @@ export default function SavedFriends({ friends, me, myName, max, plan, price }: 
   }
   // Deep Dive: one of this month's included readings, or an extra one at the member price
   async function compareIncluded(f: Friend) {
-    if (!who) { setMsg("Choose who this is to you."); return; }
+    if (!who) { setMsg("Choose Platonic or Romantic first."); return; }
     setBusy(f.id); setMsg("");
     if (plan!.remaining <= 0) return buyExtra(f.id);
     const r = await fetch("/api/people/read", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: f.id, relationship: who }) }).catch(() => null);
@@ -44,11 +44,11 @@ export default function SavedFriends({ friends, me, myName, max, plan, price }: 
     if (j.needsExtra) return buyExtra(f.id);
     setBusy(null);
     if (!r?.ok) { setMsg(j.error ?? "That didn't start. Try again."); return; }
-    setMsg(`Your synastry reading with ${f.name} is being written. It'll appear in Your readings in a minute or two.`);
+    setMsg(`Your synastry chart with ${f.name} is being written. It'll appear in My Charts in a minute or two.`);
     router.refresh();
   }
   async function remove(f: Friend) {
-    if (!confirm(`Remove ${f.name}? Readings you already have stay in your inbox.`)) return;
+    if (!confirm(`Remove ${f.name}? Charts you already have stay in your inbox.`)) return;
     setBusy(f.id);
     await fetch(`/api/friends?id=${f.id}`, { method: "DELETE" }).catch(() => null);
     setBusy(null); router.refresh();
@@ -91,7 +91,7 @@ export default function SavedFriends({ friends, me, myName, max, plan, price }: 
           {plan && asking === f.id && (
             <div className="who-wrap">
               <WhoIsThis value={who} onChange={v => { setWho(v); setMsg(""); }} disabled={busy === f.id} />
-              <button type="button" className="btn primary" disabled={busy === f.id} onClick={() => compareIncluded(f)}>{busy === f.id ? "Starting…" : plan.remaining > 0 ? "Start our reading" : `Start our reading, ${plan.extraPrice}`}</button>
+              <button type="button" className="btn primary" disabled={busy === f.id} onClick={() => compareIncluded(f)}>{busy === f.id ? "Starting…" : plan.remaining > 0 ? "Start our chart" : `Start our chart, ${plan.extraPrice}`}</button>
             </div>
           )}
           {!plan && <p className="hint">Compare charts opens the Compatibility (Synastry) Reading for you two, {price}.</p>}

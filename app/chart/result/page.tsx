@@ -175,7 +175,7 @@ export default async function Result({ searchParams }: { searchParams: Promise<{
             <circle cx="98" cy="80" r="46" fill="none" stroke="var(--silver)" />
           </svg>
           <h3>Now meet their chart ♡</h3>
-          <p>A synastry reading puts both charts side by side: attraction, communication, friction and the patterns you keep repeating.</p>
+          <p>A synastry chart puts both charts side by side: attraction, communication, friction and the patterns you keep repeating.</p>
           <Link className="btn ghost small" href="/synastry?example=1#example">See an example</Link>
         </div>
       </section>

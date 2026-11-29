@@ -11,21 +11,30 @@ type Wheel = { planets: { name: string; lon: number; retrograde: boolean }[]; cu
 type Preview = { relationship: string; you: Profile; founder: Profile; note: string[]; wheels: Wheel[]; aspects: { id: string; aspect: string; orb: string }[]; text: string };
 
 const ROWS: [string, keyof Profile][] = [["Sun", "sun"], ["Moon", "moon"], ["Rising", "rising"], ["Venus", "venus"], ["Mars", "mars"]];
-const KIND: Record<string, string> = { friend: "as friends", partner: "as partners", family: "as family" };
 
 export default function FounderCompare({ fullCta }: { fullCta: string }) {
   const [open, setOpen] = useState(false);
   const [res, setRes] = useState<Preview | null>(null);
-  if (!open) return <button type="button" className="btn hot-pink" onClick={() => setOpen(true)}>Run with Emily</button>;
+  // "Don't know anyone?" → a separate, always-platonic flow with Emily's chart already in (no type picker)
+  if (!open) return (
+    <div className="founder-teaser">
+      <p className="founder-q">Don&apos;t know anyone?</p>
+      <button type="button" className="linklike founder-link" onClick={() => setOpen(true)}>See an example</button>
+    </div>
+  );
   if (!res) return (
-    <div className="founder-form">
+    <div className="founder-form bubble">
+      <h2>Compare your chart with Emily</h2>
+      <p className="support">My chart&apos;s already here. Add yours to see how we&apos;d get along as friends.</p>
+      <p className="founder-free">Free, no account needed</p>
       <h3>Your birth details</h3>
-      <BirthForm endpoint="/api/free/founder" askWho submitLabel="Run with Emily" noTimeHint="You can still compare. Your reading will have a little less detail." onResult={j => setRes(j as Preview)} />
+      <BirthForm endpoint="/api/free/founder" extra={{ relationship: "platonic" }} submitLabel="Compare with Emily" noTimeHint="You can still compare. Your chart will have a little less detail." onResult={j => setRes(j as Preview)} />
     </div>
   );
   return (
     <div className="founder-result" aria-live="polite">
-      <h3>Compare your chart with Emily&apos;s <span className="hint">{KIND[res.relationship]}</span></h3>
+      <p className="type-label">Platonic Synastry · You + Emily</p>
+      <h3>You + Emily</h3>
       <div className="duo-wheels" aria-hidden="true">
         <div className="w1"><ChartWheel label="Your chart" planets={res.wheels[0].planets} cusps={res.wheels[0].cusps} asc={res.wheels[0].asc} /></div>
         <div className="w2"><ChartWheel label="Emily's chart" planets={res.wheels[1].planets} cusps={res.wheels[1].cusps} asc={res.wheels[1].asc} /></div>

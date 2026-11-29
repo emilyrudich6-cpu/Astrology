@@ -18,16 +18,16 @@ export function CheckoutButton({ tier, label, interval = "month", ghost }: { tie
 export function BuyButton({ product, label, friendId, preset, className }: { product: string; label: string; friendId?: string; preset?: string; className?: string }) {
   const [busy, setBusy] = useState(false);
   const body = friendId ? { product, friend_id: friendId } : preset ? { product, preset } : { product };
-  return <button className={className ?? (friendId || preset ? "btn brass primary" : "btn ghost")} disabled={busy} onClick={async () => { setBusy(true); if (!(await go("/api/buy", body))) setBusy(false); }}>{busy ? (label.endsWith("Free") ? "Starting your reading…" : OPENING) : label}</button>;
+  return <button className={className ?? (friendId || preset ? "btn brass primary" : "btn ghost")} disabled={busy} onClick={async () => { setBusy(true); if (!(await go("/api/buy", body))) setBusy(false); }}>{busy ? (label.endsWith("Free") ? "Starting your chart…" : OPENING) : label}</button>;
 }
 /** Synastry with someone whose details are already known (a saved friend, or the founder preset):
  *  asks "Who is this to you?" first, then starts the reading or checkout. */
-export function CompareStart({ label, friendId, preset }: { label: string; friendId?: string; preset?: string }) {
-  const [who, setWho] = useState<string | null>(null);
+export function CompareStart({ label, friendId, preset, initialWho }: { label: string; friendId?: string; preset?: string; initialWho?: string | null }) {
+  const [who, setWho] = useState<string | null>(initialWho ?? null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   async function start() {
-    if (!who) { setErr("Choose who this is to you."); return; }
+    if (!who) { setErr("Choose Platonic or Romantic first."); return; }
     setBusy(true); setErr("");
     if (!(await go("/api/buy", { product: "synastry", relationship: who, ...(friendId ? { friend_id: friendId } : { preset }) }))) setBusy(false);
   }
@@ -35,7 +35,7 @@ export function CompareStart({ label, friendId, preset }: { label: string; frien
     <div className="who-wrap">
       <WhoIsThis value={who} onChange={v => { setWho(v); setErr(""); }} disabled={busy} />
       {err && <p className="error" role="alert">{err}</p>}
-      <button type="button" className="btn brass primary" disabled={busy} onClick={start}>{busy ? (label.endsWith("Free") ? "Starting your reading…" : OPENING) : label}</button>
+      <button type="button" className="btn brass primary" disabled={busy} onClick={start}>{busy ? (label.endsWith("Free") ? "Starting your chart…" : OPENING) : label}</button>
     </div>
   );
 }

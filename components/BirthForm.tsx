@@ -1,13 +1,16 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import WhoIsThis from "./WhoIsThis";
+import { WHO, normalizeWho } from "@/lib/relationship";
 
 type Place = { label: string; latitude: number; longitude: number; timezone: string };
 
-export default function BirthForm({ endpoint, submitLabel, withRelationship = false, askWho = false, theirs = false, noTimeHint, onCollect, initial, onDone, onResult, extra, nameLabel, defaultRelationship = "partner" }: {
+export default function BirthForm({ endpoint, submitLabel, withRelationship = false, askWho = false, whoHeading, initialWho, theirs = false, noTimeHint, onCollect, initial, onDone, onResult, extra, nameLabel, defaultRelationship = "partner" }: {
   endpoint: string; submitLabel: string; withRelationship?: boolean; extra?: Record<string, string>;
   /** Synastry: after the details, ask "Who is this to you?" (Friend · Partner · Family) before anything is written */
   askWho?: boolean; onResult?: (j: any) => void;
+  /** The picker's heading (regular comparison: "What type of synastry?") and an already-chosen type */
+  whoHeading?: string; initialWho?: string | null;
   /** The form is for someone else's details (changes "my birth time" to "their birth time") */
   theirs?: boolean;
   /** What to say when "I don't know my birth time" is ticked (defaults to the technical note) */
@@ -19,7 +22,7 @@ export default function BirthForm({ endpoint, submitLabel, withRelationship = fa
   onDone?: () => void;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
-  const [relationship, setRelationship] = useState(initial?.relationship ?? defaultRelationship);
+  const [relationship, setRelationship] = useState<string>(normalizeWho(initial?.relationship ?? defaultRelationship) ?? "platonic");
   const [date, setDate] = useState(initial?.birth_date ?? "");
   const [time, setTime] = useState(initial?.birth_time ?? "");
   const [noTime, setNoTime] = useState(initial ? !initial.birth_time : false);
@@ -28,8 +31,9 @@ export default function BirthForm({ endpoint, submitLabel, withRelationship = fa
   const [options, setOptions] = useState<Place[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [stage, setStage] = useState<"details" | "who">("details");
-  const [who, setWho] = useState<string | null>(null);
+  // The type is chosen first: no birth details show until Platonic or Romantic is picked
+  const [who, setWho] = useState<string | null>(initialWho ?? null);
+  const [stage, setStage] = useState<"details" | "who">(askWho && !initialWho ? "who" : "details");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
@@ -45,8 +49,7 @@ export default function BirthForm({ endpoint, submitLabel, withRelationship = fa
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr("");
     if (!place) { setErr("Pick the birthplace from the list so we know its exact location."); return; }
-    if (askWho && stage === "details") { setStage("who"); return; }
-    if (askWho && !who) { setErr("Choose who this is to you."); return; }
+    if (askWho && !who) { setStage("who"); setErr("Choose Platonic or Romantic first."); return; }
     const data = { name, relationship: askWho ? who : relationship, birth_date: date, birth_time: noTime ? null : time || null, birth_place: place.label, latitude: place.latitude, longitude: place.longitude, timezone: place.timezone };
     if (onCollect) { onCollect(data); return; }
     setBusy(true);
@@ -62,24 +65,23 @@ export default function BirthForm({ endpoint, submitLabel, withRelationship = fa
     if (onDone) onDone(); else if (j.redirect) location.href = j.redirect;
   }
 
-  const busyLabel = endpoint === "/api/buy" ? (submitLabel.endsWith("Free") ? "Starting your reading…" : "Opening secure checkout…")
+  const busyLabel = endpoint === "/api/buy" ? (submitLabel.endsWith("Free") ? "Starting your chart…" : "Opening secure checkout…")
     : endpoint.startsWith("/api/free") ? "Comparing your charts…" : "Saving…";
   if (askWho && stage === "who") return (
-    <form onSubmit={submit}>
-      <p className="who-summary">{name || "Born"} · {date}{noTime ? " · time unknown" : time ? ` · ${time}` : ""} · {place?.label.split(",")[0]} <button type="button" className="linklike" onClick={() => { setStage("details"); setErr(""); }}>Edit</button></p>
-      <WhoIsThis value={who} onChange={v => { setWho(v); setErr(""); }} disabled={busy} />
+    <div className="who-first">
+      <WhoIsThis value={who} heading={whoHeading} onChange={v => { setWho(v); setErr(""); }} />
       {err && <p className="error" role="alert">{err}</p>}
-      <button className="btn" disabled={busy}>{busy ? busyLabel : submitLabel}</button>
-    </form>
+      <button type="button" className="btn" onClick={() => { if (who) { setStage("details"); setErr(""); } else setErr("Choose Platonic or Romantic first."); }}>Continue</button>
+    </div>
   );
   return (
     <form onSubmit={submit}>
       <div className="field"><label htmlFor="bf-name">{nameLabel ?? (withRelationship ? "Their name" : "Your first name")}</label>
         <input id="bf-name" required maxLength={60} value={name} onChange={e => setName(e.target.value)} /></div>
       {withRelationship && (
-        <div className="field"><label htmlFor="bf-rel">Who are they to you?</label>
+        <div className="field"><label htmlFor="bf-rel">What kind of connection is this?</label>
           <select id="bf-rel" value={relationship} onChange={e => setRelationship(e.target.value)}>
-            {["partner", "crush", "ex", "friend", "family", "business partner", "coworker"].map(r => <option key={r}>{r}</option>)}
+            {WHO.map(w => <option key={w.value} value={w.value}>{w.label}: {w.hint}</option>)}
           </select></div>
       )}
       <div className="row">
@@ -105,7 +107,8 @@ export default function BirthForm({ endpoint, submitLabel, withRelationship = fa
         {place && <p className="hint">Time zone: {place.timezone}. Daylight saving at the time of birth is handled automatically.</p>}
       </div>
       {err && <p className="error" role="alert">{err}</p>}
-      <button className="btn" disabled={busy}>{busy ? busyLabel : askWho ? "Continue" : submitLabel}</button>
+      {askWho && who && <p className="who-summary">{who === "romantic" ? "Romantic" : "Platonic"} synastry <button type="button" className="linklike" onClick={() => setStage("who")}>Change</button></p>}
+      <button className="btn" disabled={busy}>{busy ? busyLabel : submitLabel}</button>
     </form>
   );
 }

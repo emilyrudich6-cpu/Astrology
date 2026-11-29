@@ -135,7 +135,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         )}
 
         {askShare && <SharePrompt inviter={askShare.inviter} />}
-        <h2 id="readings">Your readings</h2>
+        <h2 id="readings">My Charts</h2>
         {(active || (bought && session_id && !boughtRow)) && <AutoRefresh seconds={8} />}
         {bonusUntil && (
           <div className="notice">
@@ -153,7 +153,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             {active ? "This page refreshes on its own." : "Each arrives on a surprise day."}
           </p>
         )}
-        {delivered.length === 0 && onTheWay.length === 0 && <p className="onway">Your saved readings will appear here.</p>}
+        {delivered.length === 0 && onTheWay.length === 0 && <p className="onway">Your saved charts will appear here.</p>}
         <ul className="inbox">
           {delivered.map(r => (
             <li key={r.id} className={r.read_at ? "" : "unread"}>
@@ -208,7 +208,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <summary>{ONE_TIME.yearahead.label}</summary>
             <p className="hint">{ONE_TIME.yearahead.blurb}</p>
             {hasTransits
-              ? <p className="hint">Yours is in Your readings.</p>
+              ? <p className="hint">Yours is in My Charts.</p>
               : can.yearahead
                 ? <BuyButton product="yearahead" label={`${ONE_TIME.yearahead.cta} · ${ONE_TIME.yearahead.price}`} />
                 : <p className="hint">Coming soon.</p>}
@@ -233,7 +233,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </>
           ) : (
             <>
-              <p className="hint">You're a member{profile.tier === "timeline" ? " on the earlier Timeline plan" : ""}. Your timeline update and insights arrive in Your readings on surprise days.</p>
+              <p className="hint">You're a member{profile.tier === "timeline" ? " on the earlier Timeline plan" : ""}. Your timeline update and insights arrive in My Charts on surprise days.</p>
               {profile.tier === "timeline" && can.deep && <div style={{ marginBottom: 10 }}><CheckoutButton tier="deep" label={`Switch to ${TIERS.deep.label}, ${monthly}`} /></div>}
               {perks.questionsPerMonth > 0 && (
                 <AskQuestion menu={QUESTION_MENU} remaining={Math.max(0, perks.questionsPerMonth - askedThisMonth)} perMonth={perks.questionsPerMonth}

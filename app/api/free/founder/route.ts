@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { parseBirth } from "@/lib/validate";
 import { founderBirth } from "@/lib/emily";
 import { synastryCalc } from "@/lib/synastry-doc";
-import { isWho, toneFor } from "@/lib/relationship";
+import { toneFor } from "@/lib/relationship";
 import { founderText, clientIp } from "@/lib/free-ai";
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -11,7 +11,8 @@ export const maxDuration = 60;
  *  the server, and only their chart positions (never name, date, time or place) are sent back. */
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
-  if (!isWho(body.relationship)) return NextResponse.json({ error: "Choose who this is to you." }, { status: 400 });
+  // Compare with Emily is always platonic
+  body.relationship = "platonic";
   const parsed = parseBirth(body);
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
   const founder = founderBirth();

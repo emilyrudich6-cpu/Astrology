@@ -3,7 +3,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { parseBirth } from "./validate";
 import { firstConnection, Person } from "./destiny";
-import { isWho } from "./relationship";
+import { isWho, normalizeWho } from "./relationship";
 
 const secret = () => process.env.CRON_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "vertex-point";
 const sign = (s: string) => createHmac("sha256", secret()).update(s).digest("base64url");
@@ -20,13 +20,13 @@ export function toPeople(input: RevealInput): { me: Person; them: Person; theirR
 }
 
 export function reveal(input: RevealInput): RevealResult | null | { error: string } {
-  if (!isWho(input.relationship)) return { error: "Choose who this is to you." };
+  if (!isWho(input.relationship)) return { error: "Choose Platonic or Romantic first." };
   const p = toPeople(input);
   if ("error" in p) return p;
   const c = firstConnection(p.me, p.them);
   if (!c) return null;
   return { you: p.me.name, them: p.them.name, aspect: c.aspect, yourPoint: c.you, theirPoint: c.them, orbText: c.orbText, line: c.line,
-    relationship: input.relationship, approximate: !p.me.birth.time || !p.them.birth.time };
+    relationship: normalizeWho(input.relationship)!, approximate: !p.me.birth.time || !p.them.birth.time };
 }
 
 /** A tamper-proof token holding the guest's inputs, so the same reveal can be saved after signup */

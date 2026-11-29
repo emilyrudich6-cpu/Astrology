@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { currentUser, supabaseAdmin } from "@/lib/supabase";
 import { ONE_TIME } from "@/lib/config";
+import { typeLabel } from "@/lib/relationship";
 
 export const metadata: Metadata = { title: "Your first connection · Vertex Point", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -19,6 +20,8 @@ export default async function Reveal() {
         <><h1>No first connection yet</h1><p><Link className="btn" href="/synastry#first">Reveal my first connection · Free</Link></p></>
       ) : (
         <div className="fc-result">
+          <p className="type-label">{typeLabel(r.relationship)}</p>
+          <p className="fc-names">{r.you === "You" ? "You" : r.you} + {r.them}</p>
           <p className="fc-kicker">✦ Your first connection, saved</p>
           <h1 style={{ fontSize: "var(--step-2)" }}>{r.you === "You" ? "Your" : `${r.you}'s`} {r.yourPoint} {r.aspect} {r.them}&apos;s {r.theirPoint}</h1>
           <p className="fc-orb">Orb {r.orbText}</p>

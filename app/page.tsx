@@ -35,7 +35,7 @@ export default async function Home() {
             </div>
             {LAUNCH_DEEPDIVE.on && available.deepdive && (
               <div className="hero-cta">
-                <Link className="btn ghost" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>Claim my astrological Deep Dive</Link>
+                <Link className="btn hot-pink outlined" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>Claim my astrological Deep Dive</Link>
                 {blackFridayLive() && <span className="hero-note">Free through {BLACK_FRIDAY.endsLabel}</span>}
               </div>
             )}
@@ -67,15 +67,15 @@ export default async function Home() {
         <div className="card meet">
           <Orbits />
           <h2>Now meet their chart ♡</h2>
-          <p>A synastry reading puts both charts side by side: attraction, communication, friction and the patterns you keep repeating.</p>
+          <p>A synastry chart puts both charts side by side: attraction, communication, friction and the patterns you keep repeating.</p>
           <Link className="btn ghost small" href="/synastry?example=1#example">See an example</Link>
         </div>
       </section>
 
       <section className="wrap block plans" id="plans" aria-labelledby="plans-h">
-        <h2 id="plans-h">Readings &amp; Plans</h2>
+        <h2 id="plans-h">Charts &amp; Plans</h2>
         <div className="plan-card">
-          <h3>Readings</h3>
+          <h3>Charts</h3>
           <ul className="plan-rows">
             <li>
               <div className="plan-main">
@@ -120,7 +120,7 @@ export default async function Home() {
             ? <Link className="btn small" href={`/login?next=${encodeURIComponent(MONTHLY.path)}`}>{MONTHLY.cta}</Link>
             : <span className="hint plan-soon">Coming soon</span>}
         </div>
-        <p className="hint" style={{ marginTop: 18 }}>Your birth chart is always free: <Link href="/chart">get my free chart</Link>. Members can change or cancel their plan from My readings. {BRAND.name} is for entertainment and self-reflection.</p>
+        <p className="hint" style={{ marginTop: 18 }}>Your birth chart is always free: <Link href="/chart">get my free chart</Link>. Members can change or cancel their plan from My Charts. {BRAND.name} is for entertainment and self-reflection.</p>
       </section>
 
       <section className="wrap block">

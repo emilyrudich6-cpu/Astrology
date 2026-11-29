@@ -75,7 +75,7 @@ export default function FullChartView({ doc, children }: { doc: FullChartDoc; ch
       </Section>
 
       {t.angles?.length > 0 && c.wheel.asc != null && (
-        <Section id="dd-angles" title="The Angles" intro="The angles are the most personal points in a chart. They depend on your exact birth minute and place. (Your Descendant, the partner point, is read in your synastry readings.)">
+        <Section id="dd-angles" title="The Angles" intro="The angles are the most personal points in a chart. They depend on your exact birth minute and place. (Your Descendant, the partner point, is read in your synastry charts.)">
           {t.angles.filter(a => !/descendant/i.test(a.name)).map((a, i) => (
             <div key={i} className="doc-item">
               <h3>{a.name} <span className="doc-sub">— {a.subtitle}</span></h3>
@@ -188,8 +188,8 @@ export default function FullChartView({ doc, children }: { doc: FullChartDoc; ch
 
       <section className="doc-section doc-fine">
         <h3>How this was calculated</h3>
-        <p>Tropical zodiac, Placidus houses, true lunar node (mean node in brackets), mean Black Moon Lilith. Aspect orbs up to 8° for majors and 2° for minors. Transit dates are exact-hit dates in Universal Time, so the local date can be a day earlier. Chiron and the Vertex aren't included, and the Descendant is saved for your synastry readings.</p>
-        <p>Astrology and numerology are frameworks for reflection and fun. This reading is for entertainment and self-exploration, not a prediction of fixed outcomes.</p>
+        <p>Tropical zodiac, Placidus houses, true lunar node (mean node in brackets), mean Black Moon Lilith. Aspect orbs up to 8° for majors and 2° for minors. Transit dates are exact-hit dates in Universal Time, so the local date can be a day earlier. Chiron and the Vertex aren't included, and the Descendant is saved for your synastry charts.</p>
+        <p>Astrology and numerology are frameworks for reflection and fun. This chart is for entertainment and self-exploration, not a prediction of fixed outcomes.</p>
       </section>
     </div>
   );

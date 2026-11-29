@@ -5,6 +5,7 @@ import { currentUser, supabaseAdmin } from "@/lib/supabase";
 import { offer, availability, OfferKey } from "@/lib/offers";
 import { TIERS } from "@/lib/config";
 import { memberPerks } from "@/lib/plans";
+import { normalizeWho } from "@/lib/relationship";
 import OfferSummary from "@/components/OfferSummary";
 import StripePreconnect from "@/components/StripePreconnect";
 import BirthForm from "@/components/BirthForm";
@@ -40,7 +41,7 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
     : { data: null };
   // From Saved Friends: both people are already known
   const { data: friend } = product === "synastry" && friendId
-    ? await db.from("people").select("id,name,birth_date,birth_time,birth_place").eq("id", friendId).eq("user_id", user.id).eq("purchased", false).maybeSingle()
+    ? await db.from("people").select("id,name,birth_date,birth_time,birth_place,relationship").eq("id", friendId).eq("user_id", user.id).eq("purchased", false).maybeSingle()
     : { data: null };
   return (
     <section className="narrow" style={{ padding: "36px 22px 90px", maxWidth: 560 }}>
@@ -53,10 +54,10 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
       {mine ? (
         <>
           <p>You already have your Natal Chart Deep Dive, so there's nothing to pay.</p>
-          <Link className="btn" href={mine.delivered_at ? `/reading/${mine.id}` : "/dashboard"}>{mine.delivered_at ? "Open my Deep Dive" : "Go to my readings"}</Link>
+          <Link className="btn" href={mine.delivered_at ? `/reading/${mine.id}` : "/dashboard"}>{mine.delivered_at ? "Open my Deep Dive" : "Go to My Charts"}</Link>
         </>
       ) : !ok ? (
-        <p>This reading isn't available to buy right now. Please check back soon.</p>
+        <p>This chart isn't available to buy right now. Please check back soon.</p>
       ) : product === "synastry" ? (
         <>
           {(await memberPerks(profile)).compatPerMonth > 0 && (
@@ -74,7 +75,7 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
             <div className="buy-pair">
               <h2 style={{ fontSize: "var(--step-1)" }}>{profile.name || "You"} and {friend.name}</h2>
               <p className="hint">{friend.name}: born {friend.birth_date}{friend.birth_time ? ` at ${friend.birth_time}` : ", birth time unknown"}{friend.birth_place ? `, ${friend.birth_place}` : ""}. From your Saved Friends.</p>
-              <CompareStart friendId={friend.id} label={cta} />
+              <CompareStart friendId={friend.id} label={cta} initialWho={normalizeWho(friend.relationship)} />
               <p className="hint"><Link href="/buy/synastry">Compare with someone else instead</Link></p>
             </div>
           ) : (
@@ -91,7 +92,7 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
           <BuyButton product={product as "yearahead" | "deepdive"} label={product === "deepdive" ? cta : `${o.cta} · ${o.price}`} />
         </>
       )}
-      <p className="hint" style={{ marginTop: 24 }}>Your reading appears in <Link href="/dashboard">My readings</Link> as soon as it's written, usually within a few minutes.{free ? "" : " This is a single payment."} For entertainment and self-reflection.</p>
+      <p className="hint" style={{ marginTop: 24 }}>Your reading appears in <Link href="/dashboard">My Charts</Link> as soon as it's written, usually within a few minutes.{free ? "" : " This is a single payment."} For entertainment and self-reflection.</p>
     </section>
   );
 }

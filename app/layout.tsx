@@ -45,7 +45,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <>
                 <Link href="/friends">Friends</Link>
                 {isAdmin(user.email) && <Link href="/admin">Admin</Link>}
-                <Link href="/dashboard">My readings</Link>
+                <Link href="/dashboard">My Charts</Link>
               </>
             ) : (
               <Link href="/login?mode=signin">Sign in</Link>
