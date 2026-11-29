@@ -1028,3 +1028,8 @@ details.dash-fold > summary { padding: 16px 0; min-height: 48px; }
 .friends-page > section:not(.panel) > h1, .friends-page > section > .hint, .friends-page .sub-h { text-shadow: 0 1px 10px rgba(10, 4, 20, .9); }
 .friends-page .fc-peek { background: rgba(20, 8, 36, .82); border-radius: 20px; padding: 16px 18px; box-shadow: inset 0 0 0 1px rgba(255, 95, 176, .55); margin: 12px 0 18px; }
 .friends-page .fc-peek h3 { margin: 4px 0 6px; }
+@media (max-width: 600px) {
+  .plan-rows li:has(.plan-promo) .plan-price { grid-column: 1 / -1; }
+  .plan-rows li:has(.plan-promo) > .btn, .plan-rows li:has(.plan-promo) > .plan-soon { justify-self: start; }
+  .plan-promo { margin-left: 6px; }
+}
