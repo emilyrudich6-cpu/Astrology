@@ -42,7 +42,8 @@ export async function viewerPrice(k: "synastry" | "deepdive", userId: string | n
   const o = offer(k);
   const live = k === "deepdive" ? freeDeepDiveLive(now) : blackFridayLive(now);
   const free = !!userId && live && (k === "deepdive" ? await freeDeepDiveAvailable(userId) : await freeSynastryAvailable(userId));
-  const cta = free && k === "deepdive" ? LAUNCH_DEEPDIVE.cta : o.cta;
+  // Signed out during the campaign the Deep Dive is still claimable once they have an account, so it reads as a claim
+  const cta = k === "deepdive" && (free || (!userId && live)) ? LAUNCH_DEEPDIVE.cta : o.cta;
   const note = !live ? null
     : !userId ? (k === "synastry" ? `First Full Synastry free through ${BLACK_FRIDAY.endsLabel} · account required` : `Free through ${BLACK_FRIDAY.endsLabel} · account required`)
     : free ? (k === "synastry" ? `Your first Full Synastry is free through ${BLACK_FRIDAY.endsLabel} · one per account` : `Free through ${BLACK_FRIDAY.endsLabel} · one per account`)
