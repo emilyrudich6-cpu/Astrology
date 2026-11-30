@@ -142,7 +142,7 @@ export default async function Result({ searchParams }: { searchParams: Promise<{
       {/* Fixed stars: computed here on the server from this chart; nothing is saved */}
       <details className="full" id="stars">
         <summary>Fixed stars</summary>
-        <FixedStarsList id="chart-stars" headingLevel={3} rows={stars.contacts.map(x => ({ star: x.star, on: x.point, orb: x.orb, flavour: x.flavour }))} orbRule={stars.orbRule} timeKnown={stars.timeKnown} />
+        <FixedStarsList id="chart-stars" headingLevel={3} heading={false} rows={stars.contacts.map(x => ({ star: x.star, on: x.point, orb: x.orb, flavour: x.flavour }))} orbRule={stars.orbRule} timeKnown={stars.timeKnown} />
       </details>
 
       <section className="result-block">

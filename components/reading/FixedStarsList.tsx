@@ -4,11 +4,11 @@ import { STAR_CATALOG_VERSION } from "@/lib/engine/stars";
 
 export interface StarRow { star: string; on: string; orb: string; flavour: string }
 
-export default function FixedStarsList({ rows, orbRule, timeKnown = true, id = "fixed-stars", headingLevel = 2 }: { rows: StarRow[]; orbRule: string; timeKnown?: boolean; id?: string; headingLevel?: 2 | 3 }) {
+export default function FixedStarsList({ rows, orbRule, timeKnown = true, id = "fixed-stars", headingLevel = 2, heading = true }: { rows: StarRow[]; orbRule: string; timeKnown?: boolean; id?: string; headingLevel?: 2 | 3; heading?: boolean }) {
   const H = `h${headingLevel}` as "h2" | "h3";
   return (
-    <section className="doc-section fixed-stars" id={id} aria-labelledby={`${id}-h`}>
-      <H id={`${id}-h`}>Fixed stars</H>
+    <section className="doc-section fixed-stars" id={id} aria-label={heading ? undefined : "Fixed stars"} aria-labelledby={heading ? `${id}-h` : undefined}>
+      {heading && <H id={`${id}-h`}>Fixed stars</H>}
       <p className="doc-intro">Bright stars sitting {orbRule} of a planet or angle in this chart. Tightest first.</p>
       {rows.length ? (
         <div className="doc-table-wrap">
@@ -18,7 +18,7 @@ export default function FixedStarsList({ rows, orbRule, timeKnown = true, id = "
           </table>
         </div>
       ) : <p className="hint">No star in our catalog sits {orbRule} of a planet or angle in this chart. That&apos;s common: these contacts are rare and tight.</p>}
-      <p className="doc-fine">Orbs are approximate: star positions are J2000 coordinates moved to the birth date with a standard precession rate (catalog {STAR_CATALOG_VERSION}).{timeKnown ? "" : " Birth time unknown: angles are left out, and only planet contacts that hold all day are listed."}</p>
+      <p className="doc-fine">Orbs are approximate: star positions are J2000 coordinates moved to the birth date with a standard precession rate Catalog: {STAR_CATALOG_VERSION}.{timeKnown ? "" : " Birth time unknown: angles are left out, and only planet contacts that hold all day are listed."}</p>
     </section>
   );
 }

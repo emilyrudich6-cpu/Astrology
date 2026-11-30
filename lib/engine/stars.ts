@@ -1,7 +1,7 @@
 // The fixed-star catalog: one entry per star with a stable id, so alternate names resolve to the same star.
 // Positions are tropical ecliptic longitudes at J2000.0; each chart precesses them to its own birth date at a
 // standard 50.29″ a year (an approximation: no proper motion or latitude correction), so orbs are labelled approximate.
-export const STAR_CATALOG_VERSION = "vp-stars-1 (J2000, precessed 50.29″/yr)";
+export const STAR_CATALOG_VERSION = "vp-stars-1, J2000, precessed 50.29″ a year";
 export const PRECESSION_ARCSEC_PER_YEAR = 50.29;
 
 export interface Star { id: string; name: string; lon: number; aliases: string[]; flavour: string }
