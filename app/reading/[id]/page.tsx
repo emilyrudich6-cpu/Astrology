@@ -12,6 +12,8 @@ import { isEmily } from "@/lib/emily";
 import { compareAccess, CLOSED_REASON } from "@/lib/friendships";
 import { natalChart } from "@/lib/engine/natal";
 import RetryReading from "@/components/RetryReading";
+import RefreshContext from "@/components/reading/RefreshContext";
+import { contextStatus } from "@/lib/natal-context-server";
 import { isBlank, sameReport, displayTitle } from "@/lib/reading-status";
 import { birthFromRow } from "@/lib/pipeline";
 
@@ -66,12 +68,29 @@ export default async function Reading({ params }: { params: Promise<{ id: string
     const { data: me } = await db.from("profiles").select("birth_date,birth_time,latitude,longitude").eq("id", user.id).maybeSingle();
     friendCards = <><CompareWithFriend />{!(me && isEmily(me)) && <EmilyCard />}</>;
   }
+  // Synastry with natal context: a friend's context shows only while they still allow it (checked every time it's
+  // opened); a revoked permission hides that part and keeps the rest of the comparison. The owner can refresh it free.
+  let body: string = r.body;
+  let refresh = false;
+  if (r.kind === "synastry" && body.startsWith('{"v":"synastry') && r.user_id === user.id) {
+    try {
+      const doc = JSON.parse(body);
+      const { data: me } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle();
+      const st = await contextStatus(r, doc, me);
+      if (doc.calc?.emphasis?.refs?.b?.ref?.startsWith("friend:") && !st.friendAllowed) {
+        delete doc.calc.emphasis; delete doc.text.standout;
+        body = JSON.stringify(doc);
+      }
+      refresh = st.canRefresh;
+    } catch { /* an unreadable doc renders as before */ }
+  }
   return (
     <section className={`reading ${r.body.startsWith('{"v":') ? "" : "narrow"}`}>
       <p className="narrow no-print"><Link href="/dashboard">Back to My Charts</Link></p>
       {r.kind === "fullchart" && <OpenOnHash />}
       {admin && !r.delivered_at && <div className="notice narrow">Admin preview: not delivered yet (due {new Date(r.deliver_at).toLocaleString()}).</div>}
-      {r.body.startsWith('{"v":') ? <ReadingBody body={r.body}>{friendCards}{r.kind === "fullchart" && r.user_id === user.id && <AudioPreorder />}{r.kind === "synastry" && r.user_id === user.id && <PodcastSection userId={user.id} readingId={r.id} />}</ReadingBody>
+      {refresh && <div className="narrow"><RefreshContext id={r.id} /></div>}
+      {body.startsWith('{"v":') ? <ReadingBody body={body}>{friendCards}{r.kind === "fullchart" && r.user_id === user.id && <AudioPreorder />}{r.kind === "synastry" && r.user_id === user.id && <PodcastSection userId={user.id} readingId={r.id} />}</ReadingBody>
         : r.kind === "natal" ? <DeepDiveView body={r.body} chart={chart}>{r.user_id === user.id && <AudioPreorder />}</DeepDiveView>
         : <article dangerouslySetInnerHTML={{ __html: md(r.body) }} />}
     </section>

@@ -1041,3 +1041,10 @@ details.dash-fold > summary { padding: 16px 0; min-height: 48px; }
 .transit-drop summary .transit-price { font-weight: 400; opacity: .85; }
 .plan-perks { margin: 8px 0 10px; }
 .plan-price s { opacity: .6; margin-right: 4px; }
+
+/* Synastry: Why these connections stand out (natal context) */
+.syn-standout-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 14px; counter-reset: standout; }
+.syn-standout-list li { counter-increment: standout; padding: 14px 16px; border-radius: 14px; background: rgba(160, 110, 255, .08); border: 1px solid rgba(190, 150, 255, .22); }
+.syn-standout-list h4 { margin: 0 0 6px; }
+.syn-standout-list h4::before { content: counter(standout) ". "; color: #ff71bb; }
+.refresh-context { margin: 10px 0 18px; }

@@ -8,6 +8,11 @@ import { progressedStations, upcomingRetrogrades, fmtOrb, ordinal } from "./engi
 import { writeJSON, str, strArr, obj, arr } from "./ai-json";
 import { BRAND } from "./config";
 import { toneFor } from "./relationship";
+import { type NatalContext, contextLabel, CONTEXT_VERSION } from "./natal-context";
+import { rankContacts, highlights, privateFacts, checkWhy, fallbackWhy, type ContactRow, type Emphasis } from "./synastry-emphasis";
+
+/** Each side's natal context, when that person's permissions allow it (resolved on the server; null = not used) */
+export interface SynastryContexts { a: NatalContext | null; b: NatalContext | null }
 
 const DAY = 86400000;
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY);
@@ -93,7 +98,7 @@ function steadyOverlay(from: NatalChart, fromVars: NatalChart[], into: NatalChar
   return same.map((r, i) => ({ ...r, id: `${prefix}${i + 1}` }));
 }
 
-export function synastryCalc(me: BirthData, them: BirthData, relationship: string, now: Date, opts: { privateB?: boolean; privateChart?: boolean } = {}) {
+export function synastryCalc(me: BirthData, them: BirthData, relationship: string, now: Date, opts: { privateB?: boolean; privateChart?: boolean; contexts?: SynastryContexts } = {}) {
   let a = natalChart(me), b = natalChart(them);
   // Each side as it could be across the birth day (just the one chart when the time is known)
   let aVars = [a], bVars = [b];
@@ -103,9 +108,10 @@ export function synastryCalc(me: BirthData, them: BirthData, relationship: strin
   const key = (x: { pa: string; pb: string; aspect: string }) => `${x.pa}|${x.pb}|${x.aspect}`;
   const holdsAllDay = (x: { pa: string; pb: string; aspect: string }) =>
     !limited || aVars.every(av => bVars.every(bv => aspectRows(av, bv).some(y => key(y) === key(x))));
-  const aspects = aspectRows(a, b)
+  const kept = aspectRows(a, b)
     .filter(holdsAllDay)
-    .slice(0, limited ? 10 : 16)
+    .slice(0, limited ? 10 : 16);
+  const aspects = kept
     .map((x, i) => ({
       id: `s${i + 1}`,
       aspect: x.pa === x.pb && ["Moon", "Ascendant", "Sun", "Venus", "Mars"].includes(x.pa)
@@ -159,6 +165,21 @@ export function synastryCalc(me: BirthData, them: BirthData, relationship: strin
   candidates.length = 0; candidates.push(...merged);
   candidates.sort((x, y) => x.sort.localeCompare(y.sort)).forEach((c, i) => (c.id = `k${i + 1}`));
 
+  // Emphasis: the same rows, ordered by what the two natal charts point to. Ids, aspects and orbs are untouched.
+  const ctxA = opts.contexts?.a ?? null;
+  const ctxB = opts.contexts?.b ? (opts.privateChart || opts.privateB ? privateFacts(opts.contexts.b) : opts.contexts.b) : null;
+  const contactRows: ContactRow[] = kept.map((x, i) => ({ id: `s${i + 1}`, pa: x.pa, pb: x.pb, aspect: x.aspect, orb: x.orb }));
+  const ranked = ctxA || ctxB ? rankContacts(contactRows, ctxA, ctxB) : null;
+  const top = ranked ? highlights(ranked, contactRows) : [];
+  const emphasis = ranked && top.length ? {
+    v: CONTEXT_VERSION,
+    // Said exactly as accurately as each source allows: "Deep Dive" only with a matching completed Deep Dive behind it
+    used: [ctxA, ctxB].filter(Boolean).map(c => contextLabel(c!)),
+    order: ranked.map(e => e.id),
+    highlights: top.map(e => { const r = contactRows.find(x => x.id === e.id)!; return { id: e.id, pa: r.pa, pb: r.pb, boost: e.boost, evidence: e.evidence }; }),
+    refs: { a: ctxA ? { ref: ctxA.ref, inputs: ctxA.inputs, source: ctxA.source } : null, b: ctxB ? { ref: ctxB.ref, inputs: ctxB.inputs, source: ctxB.source } : null },
+  } : null;
+
   return {
     charts: { a, b },
     header: {
@@ -176,6 +197,7 @@ export function synastryCalc(me: BirthData, them: BirthData, relationship: strin
     })),
     aInB: steadyOverlay(a, aVars, b, bVars, "x"), bInA: steadyOverlay(b, bVars, a, aVars, "y"),
     aspects,
+    emphasis,
     retro: { [a.name]: retroOf(a), [b.name]: retroOf(b) },
     keyDates: candidates.map(({ sort, ...c }) => c),
   };
@@ -215,29 +237,55 @@ const schema = obj({
   bottomLine: str("'The bottom line': one paragraph"),
   ritual: obj({ title: str("short ritual name with its date"), text: str("one paragraph tied to the earliest chosen key date") }),
 });
+// Only when natal context is in use: one line per highlighted contact on why it stands out for these two people
+const standoutField = arr({ id: str("highlight row id, from emphasis.highlights"), why: str("1-2 sentences: why this contact matters for these two people, using only the evidence facts given for that row") },
+  "'Why these connections stand out': one entry per row in emphasis.highlights, in the same order");
 
 export interface SynastryText {
   vibe: string[]; top5: { id: string; line: string }[];
   aInB: { id: string; meaning: string; feel: string }[]; bInA: { id: string; meaning: string; feel: string }[];
   aspects: { id: string; tag: string; text: string }[]; retroTitle: string; retroText: string;
   keyDates: { id: string; forBoth: string }[]; bottomLine: string; ritual: { title: string; text: string };
+  /** Present only in a report written with natal context */
+  standout?: { id: string; why: string }[];
 }
-export interface SynastryDoc { v: "synastry1"; calc: Omit<ReturnType<typeof synastryCalc>, "charts">; text: SynastryText }
+export interface SynastryDoc { v: "synastry1"; calc: Omit<ReturnType<typeof synastryCalc>, "charts">; text: SynastryText; /** which natal context it was written with */ ctxKey?: string }
 
-export async function synastryDocReading(me: BirthData, them: BirthData, relationship: string, now = new Date(), opts: { privateB?: boolean; privateChart?: boolean } = {}) {
+export async function synastryDocReading(me: BirthData, them: BirthData, relationship: string, now = new Date(), opts: { privateB?: boolean; privateChart?: boolean; contexts?: SynastryContexts; ctxKey?: string } = {}) {
   const calc = synastryCalc(me, them, relationship, now, opts);
   const { charts, ...shown } = calc;
   const { a, b } = charts;
   const limited = shown.header.limited;
   // With an unknown birth time the Big Three summary could include a Moon or Rising that isn't certain, so it's left out
   const brief = (c: NatalChart) => ({ ...(c.birth.timeKnown ? { bigThree: c.bigThree } : { birthTimeUnknown: true }), planets: c.planets.map(p => ({ name: p.name, position: p.position, house: p.house, retrograde: p.retrograde })), angles: c.angles?.map(x => ({ name: x.name, position: x.position })), warnings: c.warnings });
+  const emph = shown.emphasis;
+  const lens = /romantic|partner|crush|ex/.test(relationship)
+    ? " For a romantic lens, frame emphasis around attraction, emotional pace, communication and day-to-day compatibility."
+    : " For a platonic lens, frame emphasis around trust, ease, how you talk and how you show up for each other.";
+  const emphTask = emph ? ` Natal context is included as "emphasis": its "order" ranks the existing aspect rows by what each person's own chart points to, and "highlights" lists the rows with the verified natal facts behind them. Lead top5 with that order. In "standout", explain each highlighted row using only its evidence facts and the row's own aspect and orb; never add a position, degree, house, angle or date that isn't in the data. Treat it as possibility, not certainty.${lens}` : "";
   const text = await writeJSON<SynastryText>(SYSTEM,
-    `Write the synastry reading for ${a.name} (the member) and ${b.name}. Relationship: ${relationship}. ${toneFor(relationship)} Use wording and examples that fit this relationship throughout. "aInB" rows are ${a.name}'s planets in ${b.name}'s houses ('feel' is how it feels to ${b.name}); "bInA" rows are ${b.name}'s planets in ${a.name}'s houses ('feel' is how it feels to ${a.name}). Today is ${shown.header.prepared}.${opts.privateChart ? ` Keep ${b.name}'s chart private: never state ${b.name}'s degrees, houses, birth date, birth time or birthplace. Name signs and the connections between the two charts only.` : ""}${limited ? " One birth time is unknown, so this is a shorter comparison: keep every text brief, use only the placements and rows given, and never mention a Rising sign, houses or any planet that isn't listed for that person." : ""}`,
+    `Write the synastry reading for ${a.name} (the member) and ${b.name}. Relationship: ${relationship}. ${toneFor(relationship)} Use wording and examples that fit this relationship throughout. "aInB" rows are ${a.name}'s planets in ${b.name}'s houses ('feel' is how it feels to ${b.name}); "bInA" rows are ${b.name}'s planets in ${a.name}'s houses ('feel' is how it feels to ${a.name}). Today is ${shown.header.prepared}.${opts.privateChart ? ` Keep ${b.name}'s chart private: never state ${b.name}'s degrees, houses, birth date, birth time or birthplace. Name signs and the connections between the two charts only.` : ""}${limited ? " One birth time is unknown, so this is a shorter comparison: keep every text brief, use only the placements and rows given, and never mention a Rising sign, houses or any planet that isn't listed for that person." : ""}${emphTask}`,
     { relationship, [a.name]: brief(a), [b.name]: brief(b), aInB: shown.aInB, bInA: shown.bInA, aspectRows: shown.aspects,
-      natalRetrogrades: shown.retro, keyDateCandidates: shown.keyDates },
-    schema, limited ? 6000 : 9000,
+      natalRetrogrades: shown.retro, keyDateCandidates: shown.keyDates, ...(emph ? { emphasis: { order: emph.order, highlights: emph.highlights.map(h => ({ id: h.id, facts: h.evidence.map(e => e.text) })) } } : {}) },
+    emph ? { ...schema, properties: { ...schema.properties, standout: standoutField }, required: [...schema.required, "standout"] } : schema, limited ? 6000 : 9500,
     { aInB: shown.aInB?.map(r => r.id) ?? [], bInA: shown.bInA?.map(r => r.id) ?? [], aspects: shown.aspects.map(r => r.id),
-      top5: shown.aspects.slice(0, 5).map(r => r.id), keyDates: shown.keyDates.slice(0, 4).map(k => k.id) });
-  const doc: SynastryDoc = { v: "synastry1", calc: shown, text };
+      top5: (emph ? emph.order : shown.aspects.map(r => r.id)).slice(0, 5), keyDates: shown.keyDates.slice(0, 4).map(k => k.id),
+      ...(emph ? { standout: emph.highlights.map(h => h.id) } : {}) });
+  if (emph) text.standout = verifiedStandout(shown, text.standout);
+  else delete text.standout;
+  const doc: SynastryDoc = { v: "synastry1", calc: shown, text, ...(opts.ctxKey ? { ctxKey: opts.ctxKey } : {}) };
   return { kind: "synastry" as const, title: `${a.name} + ${b.name}`, body: JSON.stringify(doc) };
+}
+
+/** Keep "Why these connections stand out" honest: one entry per highlight, in ranked order, and any written line that
+ *  names an angle or a degree the calculation doesn't support is replaced with the verified facts themselves. */
+export function verifiedStandout(shown: Omit<ReturnType<typeof synastryCalc>, "charts">, written: { id: string; why: string }[] | undefined) {
+  const emph = shown.emphasis;
+  if (!emph) return undefined;
+  return emph.highlights.map(h => {
+    const row = shown.aspects.find(a => a.id === h.id)!;
+    const raw: ContactRow = { id: h.id, pa: h.pa, pb: h.pb, aspect: "", orb: 0 };
+    const w = written?.find(x => x.id === h.id)?.why ?? "";
+    return { id: h.id, why: checkWhy(w, raw, row.orb, h.evidence) ? w : fallbackWhy(h.evidence, row.aspect) };
+  });
 }

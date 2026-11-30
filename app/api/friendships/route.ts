@@ -15,8 +15,8 @@ export async function POST(req: Request) {
       return NextResponse.json(r.ok ? { ok: true, url: "/friends" } : { error: r.error }, { status: r.ok ? 200 : 400 });
     }
     case "settings": {
-      const ok = await updateSettings(user.id, friendId, { compare_allowed: body.compare_allowed, share_today: body.share_today });
-      return NextResponse.json(ok ? { ok: true } : { error: "You're not friends with this person." }, { status: ok ? 200 : 404 });
+      const ok = await updateSettings(user.id, friendId, { compare_allowed: body.compare_allowed, share_today: body.share_today, natal_context_allowed: body.natal_context_allowed });
+      return NextResponse.json(ok ? { ok: true } : { error: "That setting didn't save. Try again." }, { status: ok ? 200 : 400 });
     }
     case "remove": {
       if (!(await areFriends(user.id, friendId))) return NextResponse.json({ error: "You're not friends with this person." }, { status: 404 });

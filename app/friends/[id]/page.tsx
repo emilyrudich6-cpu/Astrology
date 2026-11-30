@@ -1,4 +1,5 @@
 import { viewerPrice } from "@/lib/offers";
+import { natalContextAllowed } from "@/lib/natal-context-server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -55,7 +56,8 @@ export default async function FriendPage({ params, searchParams }: { params: Pro
     // "Why today?" only when a verified current transit touches both charts
     why = pairTodayLine(natalChart(birthFromRow(access.viewer)), natalChart(birthFromRow(access.friend)), localDay(access.viewer.timezone), f.name);
   }
-  const synView = await viewerPrice("synastry", user.id); // Free only while this account can still claim it, same rule as /api/buy
+  const synView = await viewerPrice("synastry", user.id);
+  const iAllowNatal = await natalContextAllowed(user.id, id); // what I let this friend's Synastry with me use // Free only while this account can still claim it, same rule as /api/buy
   const fullLabel = synView.label;
 
   return (
@@ -128,6 +130,8 @@ export default async function FriendPage({ params, searchParams }: { params: Pro
       <h2 className="sub-h">What {f.name} can see</h2>
       <PermissionToggle friendId={id} field="compare_allowed" initial={f.iAllowCompare} label={`Let ${f.name} compare charts with me`} hint="(turn it off any time; comparisons with you close right away)" />
       <PermissionToggle friendId={id} field="share_today" initial={f.iShareToday} label={`Share my day with ${f.name} (Friend Weather)`} />
+      <PermissionToggle friendId={id} field="natal_context_allowed" initial={iAllowNatal} label={`Let ${f.name}'s Full Synastry with me use my natal chart context`}
+        hint="(my chart ruler, planets on my angles and my closest natal patterns, to explain which of our connections matter most; never my birth details or my Deep Dive text. Off any time.)" />
       <p style={{ marginTop: 24 }}><RemoveFriend friendId={id} name={f.name} /></p>
       <p className="hint"><em>For entertainment and self-reflection.</em></p>
     </section>

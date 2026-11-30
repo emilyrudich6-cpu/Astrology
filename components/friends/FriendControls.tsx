@@ -41,7 +41,7 @@ export function AcceptInvite({ code }: { code: string }) {
   );
 }
 
-export function PermissionToggle({ friendId, field, initial, label, hint }: { friendId: string; field: "compare_allowed" | "share_today"; initial: boolean; label: string; hint?: string }) {
+export function PermissionToggle({ friendId, field, initial, label, hint }: { friendId: string; field: "compare_allowed" | "share_today" | "natal_context_allowed"; initial: boolean; label: string; hint?: string }) {
   const [on, setOn] = useState(initial);
   const [busy, setBusy] = useState(false);
   const router = useRouter();

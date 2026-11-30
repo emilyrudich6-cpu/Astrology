@@ -68,13 +68,15 @@ export async function acceptInvite(userId: string, code: string): Promise<{ ok: 
 }
 
 /** Change what the viewer allows one friend to do. Takes effect immediately for every page and old link. */
-export async function updateSettings(owner: string, friend: string, patch: { compare_allowed?: boolean; share_today?: boolean }) {
+export async function updateSettings(owner: string, friend: string, patch: { compare_allowed?: boolean; share_today?: boolean; natal_context_allowed?: boolean }) {
   if (!(await areFriends(owner, friend))) return false;
   const clean: Record<string, boolean> = {};
   if (typeof patch.compare_allowed === "boolean") clean.compare_allowed = patch.compare_allowed;
   if (typeof patch.share_today === "boolean") clean.share_today = patch.share_today;
-  await supabaseAdmin().from("friend_settings").upsert({ owner_id: owner, friend_id: friend, ...clean, updated_at: new Date().toISOString() }, { onConflict: "owner_id,friend_id" });
-  return true;
+  // Separate opt-in (supabase/011): may this friend's Synastry with me use my natal chart context?
+  if (typeof patch.natal_context_allowed === "boolean") clean.natal_context_allowed = patch.natal_context_allowed;
+  const { error } = await supabaseAdmin().from("friend_settings").upsert({ owner_id: owner, friend_id: friend, ...clean, updated_at: new Date().toISOString() }, { onConflict: "owner_id,friend_id" });
+  return !error;
 }
 
 /** End a friendship: both directions of every permission go with it, so readings with each other close too */

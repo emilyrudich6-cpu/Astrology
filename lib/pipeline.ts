@@ -73,15 +73,10 @@ export async function generateReading(id: string) {
     else if (row.kind === "question") out = await questionAnswer(me, row.category, row.question, asOf);
     else if (row.kind === "yearahead") out = await yearAheadTimeline(me, asOf);
     else if (row.kind === "fullchart") out = await fullChartReading(me, asOf);
-    else if (row.friend_id) {
-      // A friend's chart comes from their own profile, and only while they still allow the comparison
-      const { friendBirthForReading } = await import("./friendships");
-      const them = await friendBirthForReading(row.user_id, row.friend_id);
-      out = await synastryDocReading(me, them, row.relationship ?? "friend", asOf, { privateB: true, privateChart: true });
-    } else {
-      const { data: person } = await db.from("people").select("*").eq("id", row.person_id).single();
-      if (!person) throw new Error("Saved person was removed");
-      out = await synastryDocReading(me, birthFromRow(person), person.relationship, asOf, { privateB: isEmily(person) });
+    else {
+      // Synastry (saved chart, Emily or a friend on Vertex Point), with any natal context that's permitted right now
+      const { writeSynastryFor } = await import("./natal-context-server");
+      out = (await writeSynastryFor(row, profile, asOf)).out;
     }
     // Never mark an empty write as ready: it would open to a blank page. Throwing sends it to the normal retry/failed path.
     if (!out?.body?.trim()) throw new Error("The reading came back empty");

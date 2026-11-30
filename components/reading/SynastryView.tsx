@@ -7,6 +7,8 @@ const TAG_CLASS: Record<string, string> = {
   SWEET: "tag-sweet", HEAT: "tag-heat", GLUE: "tag-glue", INTENSE: "tag-intense", ELECTRIC: "tag-electric", FOGGY: "tag-foggy", FRICTION: "tag-friction",
 };
 
+const joinNames = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
 export default function SynastryView({ doc }: { doc: SynastryDoc }) {
   const { calc: c, text: t } = doc;
   const A = c.header.a, B = c.header.b;
@@ -58,6 +60,18 @@ export default function SynastryView({ doc }: { doc: SynastryDoc }) {
         )}
         {c.header.note.map((n, i) => <p key={i} className="doc-fine">{n}</p>)}
       </section>
+
+      {/* Natal context: which of the calculated contacts carry extra weight for these two people, and why */}
+      {c.emphasis && (t.standout?.length ?? 0) > 0 && (
+        <section className="doc-section syn-standout" id="syn-standout" aria-labelledby="syn-standout-h">
+          <h2 id="syn-standout-h">Why these connections stand out</h2>
+          <p className="doc-intro">Read with {joinNames(c.emphasis.used)}. The aspects and orbs are the same ones listed below; this explains which carry extra weight for you two.</p>
+          <ol className="syn-standout-list">{t.standout!.map(x => {
+            const a = aspect(x.id);
+            return a ? <li key={x.id}><h4>{a.aspect} <span className="doc-sub">orb {a.orb}</span></h4><Inline text={x.why} /></li> : null;
+          })}</ol>
+        </section>
+      )}
 
       {(c.aInB || c.bInA) && (
         <section className="doc-section" id="syn-houses">
