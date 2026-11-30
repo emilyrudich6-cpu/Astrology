@@ -1,6 +1,7 @@
 // The free chart reveal: Sun, Moon and Rising as three cards, one insight from this chart, then the compare link.
 // Sized to read (and screenshot) on a narrow phone.
 import Link from "next/link";
+import CompareMyChart from "./CompareMyChart";
 import { signByName } from "@/lib/signs";
 import { firstSentence, type Insight } from "@/lib/reveal";
 
@@ -8,7 +9,7 @@ const T = "︎"; // text presentation, so glyphs don't turn into emoji
 
 type Card = { key: "sun" | "moon" | "rising"; planet: string; glyph: string; role: string; sign: string | null; alt?: [string, string] | null; degree: number | null };
 
-export default function ChartReveal({ who, cards, insight, hasTime }: { who: string; cards: Card[]; insight: Insight | null; hasTime: boolean }) {
+export default function ChartReveal({ who, cards, insight, hasTime, token }: { who: string; cards: Card[]; insight: Insight | null; hasTime: boolean; token: string }) {
   return (
     <section className="reveal" aria-labelledby="reveal-h">
       <h2 id="reveal-h" className="sr-only">{who}: Sun, Moon and Rising</h2>
@@ -49,7 +50,7 @@ export default function ChartReveal({ who, cards, insight, hasTime }: { who: str
         </div>
       )}
 
-      <Link className="btn primary block" href="/synastry">Compare my chart with someone ♡</Link>
+      <CompareMyChart token={token} />
       <p className="reveal-mark" aria-hidden>vertexpoint.talk</p>
     </section>
   );

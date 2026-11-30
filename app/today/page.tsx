@@ -2,10 +2,12 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { currentUser, supabaseAdmin } from "@/lib/supabase";
 import { birthFromRow } from "@/lib/pipeline";
-import { localDay, personalToday, generalToday, deepDiveThemes, moreToday } from "@/lib/today";
+import { cookies, headers } from "next/headers";
+import { localDay, viewerZone, personalToday, generalToday, deepDiveThemes, moreToday } from "@/lib/today";
 import { monthThemes, AREA } from "@/lib/month-ahead";
 import { isSubscriber } from "@/lib/friendships";
 import ChartWheel from "@/components/ChartWheel";
+import { ONE_TIME } from "@/lib/config";
 import TodayCard from "@/components/TodayCard";
 
 export const metadata: Metadata = { title: "Today · Vertex Point", description: "A free daily astrology check-in: today's sky, and what it touches in your own chart." };
@@ -18,7 +20,9 @@ export default async function Today() {
   const user = await currentUser();
   const db = supabaseAdmin();
   const { data: profile } = user ? await db.from("profiles").select("*").eq("id", user.id).maybeSingle() : { data: null };
-  const day = localDay(profile?.timezone);
+  // The heading and every sky calculation below use this one day
+  const [jar, h] = await Promise.all([cookies(), headers()]);
+  const day = localDay(viewerZone({ cookie: jar.get("vp_tz")?.value, profile: profile?.timezone, ip: h.get("x-vercel-ip-timezone") }));
   let personal: Awaited<ReturnType<typeof personalToday>> = null;
   if (user && profile?.birth_date) {
     // Deep Dive owners get a follow-up to their own reading when one of its themes fits today's transit
@@ -27,6 +31,8 @@ export default async function Today() {
     personal = await personalToday(user.id, birthFromRow(profile), day, deepDiveThemes(dd?.body)).catch(() => null);
   }
   const general = await generalToday(day);
+  const { data: transits } = user ? await db.from("readings").select("id").eq("user_id", user.id).eq("kind", "yearahead")
+    .not("delivered_at", "is", null).not("body", "is", null).neq("body", "").order("delivered_at", { ascending: false }).limit(1).maybeSingle() : { data: null };
   // The rest of today in the viewer's own chart, and the Month Ahead theme today's standout belongs to (members)
   const more = personal ? moreToday(personal.chart, day, personal.standout) : [];
   const member = isSubscriber(profile?.tier);
@@ -71,7 +77,10 @@ export default async function Today() {
             <Link className="btn" href={`/onboarding?next=${encodeURIComponent("/today")}`}>Add my birth details</Link>
           </>}
           {user && profile?.birth_date && !personal && <p className="hint">Nothing in your own chart stands out clearly today, so here&apos;s the sky for everyone. Check back tomorrow.</p>}
-          <p className="hint">Looking further ahead? <Link href="/dashboard#transits">Upcoming Transits</Link> maps your personal dates for the next 12 months.</p>
+          {/* Guests see what Upcoming Transits is and keep their place through sign-in; owners open their latest forecast */}
+          {transits
+            ? <p className="hint">Looking further ahead? <Link href={`/reading/${transits.id}`}>Open your Upcoming Transits (next 12 months)</Link>.</p>
+            : <p className="hint">Looking further ahead? <Link href={user ? "/dashboard#transits" : `/login?next=${encodeURIComponent("/buy/yearahead")}`}>Upcoming Transits (next 12 months)</Link> maps your personal dates for the year ahead, {ONE_TIME.yearahead.price} one time.</p>}
           <p className="hint"><em>For entertainment and self-reflection.</em></p>
         </div>
       </section>

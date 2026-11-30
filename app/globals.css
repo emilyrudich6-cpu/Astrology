@@ -1033,3 +1033,11 @@ details.dash-fold > summary { padding: 16px 0; min-height: 48px; }
   .plan-rows li:has(.plan-promo) > .btn, .plan-rows li:has(.plan-promo) > .plan-soon { justify-self: start; }
   .plan-promo { margin-left: 6px; }
 }
+
+/* QA pass: one upgrade button under the free Synastry form/result, transit price on the closed row, Monthly perks list */
+.fc-upgrade { margin-top: 16px; }
+.fc-upgrade .fc-tea { text-transform: uppercase; letter-spacing: .04em; }
+.fc-upgrade .hint { margin-top: 8px; }
+.transit-drop summary .transit-price { font-weight: 400; opacity: .85; }
+.plan-perks { margin: 8px 0 10px; }
+.plan-price s { opacity: .6; margin-right: 4px; }

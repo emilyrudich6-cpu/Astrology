@@ -6,7 +6,8 @@ import { currentUser, isAdmin } from "@/lib/supabase";
 import BrandLine from "@/components/BrandLine";
 import AuthHashHandler from "@/components/AuthHashHandler";
 import SiteAnalytics from "@/components/SiteAnalytics";
-import { blackFridayLive, BLACK_FRIDAY } from "@/lib/promo";
+import TzCookie from "@/components/TzCookie";
+import { viewerPrice } from "@/lib/offers";
 
 export const metadata: Metadata = {
   title: { default: "Vertex Point · Birth Charts & Synastry", template: "%s" },
@@ -22,6 +23,9 @@ export const viewport: Viewport = { themeColor: "#160818" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser().catch(() => null);
+  // The banner follows the same rule as every price on the site: signed out it says an account is needed;
+  // signed in it shows only while this account can still claim its free Full Synastry
+  const promo = await viewerPrice("synastry", user?.id).catch(() => null);
   return (
     <html lang="en">
       <head>
@@ -30,9 +34,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <AuthHashHandler />
         <SiteAnalytics />
-        {blackFridayLive() && (
+        <TzCookie />
+        {promo?.note && (
           <p className="promo-bar no-print">
-            <strong>Black Friday:</strong> your first synastry chart is free, through {BLACK_FRIDAY.endsLabel}. <Link href="/synastry">Compare two charts →</Link>
+            <strong>Cyber Monday:</strong> {promo.note}. <Link href="/synastry">Compare two charts →</Link>
           </p>
         )}
         <header className="wrap top">

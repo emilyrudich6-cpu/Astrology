@@ -15,13 +15,13 @@ import AutoRefresh from "@/components/AutoRefresh";
 import StartFullChart from "@/components/StartFullChart";
 import TextAFriend from "@/components/TextAFriend";
 import WritingLoader from "@/components/WritingLoader";
-import { readingCards, cardState, KIND_NAME } from "@/lib/reading-status";
+import { readingCards, cardState, KIND_NAME, displayTitle, sameReport } from "@/lib/reading-status";
 import Numerology from "@/components/Numerology";
 import SeeingNumbersCard from "@/components/SeeingNumbersCard";
 import { mostLogged } from "@/lib/seeing-numbers";
 import OfferSummary from "@/components/OfferSummary";
 import StripePreconnect from "@/components/StripePreconnect";
-import { offer, availability } from "@/lib/offers";
+import { offer, availability, viewerPrice } from "@/lib/offers";
 import InviteCard from "@/components/InviteCard";
 import SharePrompt from "@/components/SharePrompt";
 import { FEATURES } from "@/lib/features";
@@ -30,7 +30,7 @@ import { SIGN_ART } from "@/lib/sign-art";
 import { currentUser, supabaseAdmin, isAdmin } from "@/lib/supabase";
 import { natalChart } from "@/lib/engine/natal";
 import { birthFromRow } from "@/lib/pipeline";
-import { TIERS, Tier, QUESTION_MENU, ONE_TIME, AUDIO_DELIVERY_NOTE } from "@/lib/config";
+import { TIERS, Tier, QUESTION_MENU, ONE_TIME, AUDIO_DELIVERY_NOTE, MONTHLY_TERMS } from "@/lib/config";
 import { BLACK_FRIDAY, LAUNCH_DEEPDIVE, freeDeepDiveAvailable } from "@/lib/promo";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +54,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   }
   const { data: readings } = await db.from("readings").select("id,kind,title,status,attempts,person_id,deliver_at,delivered_at,read_at,created_at,claimed_at")
     .eq("user_id", user.id).order("created_at", { ascending: false }).limit(100);
-  const delivered = (readings ?? []).filter(r => r.delivered_at).sort((a, b) => b.delivered_at!.localeCompare(a.delivered_at!));
+  // Saved reports with no text (an older write that came back empty): never listed as ready
+  const { data: blankRows } = await db.from("readings").select("id").eq("user_id", user.id).not("delivered_at", "is", null).or("body.is.null,body.eq.");
+  const blank = new Set((blankRows ?? []).map(b => b.id));
+  const allDelivered = (readings ?? []).filter(r => r.delivered_at).sort((a, b) => b.delivered_at!.localeCompare(a.delivered_at!));
+  // A blank copy is dropped when a finished copy of the same report exists; otherwise it stays, marked, with a free rewrite
+  const delivered = allDelivered.filter(r => !blank.has(r.id) || !allDelivered.some(n => n.id !== r.id && !blank.has(n.id) && sameReport(n, r as any)));
   const onTheWay = (readings ?? []).filter(r => !r.delivered_at && r.status !== "failed");
   const natalPending = onTheWay.some(r => r.kind === "natal");
   // Each reading being written (or that failed) gets its own card with its own status
@@ -70,6 +75,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const boughtFree = boughtBF || boughtLaunch;
   const boughtName = bought ? (boughtLaunch ? ONE_TIME.deepdive.label : bought === "synastry" || bought === "extra" || boughtBF ? KIND_NAME.synastry : ONE_TIME[bought as keyof typeof ONE_TIME]?.label ?? "reading") : "";
   const compat = await currentOffer("synastry");
+  const synView = await viewerPrice("synastry", user.id); // Free only while this account can still claim it
   const bonusUntil = profile.tier === "free" && profile.bonus_timeline_until && new Date(profile.bonus_timeline_until) > new Date()
     ? new Date(profile.bonus_timeline_until) : null;
   const askedThisMonth = await planUsedThisMonth(user.id, profile.timezone, "question", profile.stripe_subscription_id);
@@ -90,9 +96,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const invite = FEATURES.referrals ? { code: await getInviteCode(user.id), state: await inviteStatus(user.id) } : null;
   const wantPlan = plan === "timeline" || plan === "deep" ? plan : null;
   const fmt = (d: string) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: profile.timezone });
-  const kindLabel: Record<string, string> = { natal: "your chart reading", timeline: "your monthly timeline", question: "an answer to your question", synastry: "your Compatibility Reading", yearahead: "your Upcoming Transits", fullchart: "your Natal Chart Deep Dive" };
+  const kindLabel: Record<string, string> = { natal: "your chart reading", question: "an answer to your question", synastry: "your Synastry chart", yearahead: "your Upcoming Transits (next 12 months)", timeline: "your Month Ahead", fullchart: "your Natal Chart Deep Dive" };
   const can = await availability(); // a buy button shows only when Stripe charges exactly the price shown
   const hasTransits = (readings ?? []).some(r => r.kind === "yearahead" && r.status !== "failed");
+  // The latest finished forecast, so the preview and the Upcoming Transits row open it directly
+  const latestTransits = allDelivered.find(r => r.kind === "yearahead" && !blank.has(r.id)) ?? null;
   // Deep Dive owners: a personal Upcoming Transits preview that links into their own Deep Dive
   const myDeepDive = (readings ?? []).find(r => r.kind === "fullchart" && r.delivered_at);
   const growth = myDeepDive ? growthPreview(birthFromRow(profile)) : null;
@@ -157,7 +165,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <ul className="inbox">
           {delivered.map(r => (
             <li key={r.id} className={r.read_at ? "" : "unread"}>
-              <Link href={`/reading/${r.id}`}><span className="t">{r.title}</span><span className="d">{fmt(r.delivered_at!)}</span></Link>
+              <Link href={`/reading/${r.id}`}><span className="t">{displayTitle(r)}{blank.has(r.id) && <span className="hint"> · Didn&apos;t finish writing. Open to write it again, free</span>}</span><span className="d">{fmt(r.delivered_at!)}</span></Link>
             </li>
           ))}
         </ul>
@@ -180,10 +188,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <section className="panel" id="friends" style={{ marginTop: 32 }}>
           <h3>{ONE_TIME.synastry.label}</h3>
           <p className="hint">{ONE_TIME.synastry.blurb} <Link href="/synastry?example=1#example">See an example</Link></p>
-          {perks.compatPerMonth === 0 && compat && can.synastry && <BuyCompatibility price={compat.price} />}
+          {perks.compatPerMonth === 0 && compat && can.synastry && <>{synView.note && <p className="hint"><mark className="marker">{synView.note}</mark></p>}<BuyCompatibility price={synView.priceLine} /></>}
           {/* Friends (invites, permissions, friend synastry, North Node Connections and saved charts) live in one place */}
           <p><Link className="btn" href="/friends">Open Friends</Link></p>
-          <p className="hint">Invite friends, choose who can compare charts with you{friends.length ? `, and see your ${friends.length} saved chart${friends.length === 1 ? "" : "s"}` : ""}. {TIERS.deep.label} members also get full synastry with friends and North Node Connections.</p>
+          <p className="hint">Invite friends, choose who can compare charts with you{friends.length ? `, and see your ${friends.length} saved chart${friends.length === 1 ? "" : "s"}` : ""}. {TIERS.deep.label} adds short Synastry and Destiny Connections with friends who opt in. {ONE_TIME.synastry.label} is always a separate one-time purchase.</p>
         </section>
 
         {!hasDeepDive && (
@@ -197,10 +205,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         )}
         {growth && myDeepDive && (
           <section className="panel growth-preview">
-            <p className="growth-kicker">✦ Upcoming Transits preview</p>
+            <p className="growth-kicker">✦ From your two-year timeline</p>
             <h3>Where you may be growing: {growth.area}</h3>
             <p>{growth.takeaway}</p>
-            <p><Link href={`/reading/${myDeepDive.id}#${growth.anchor}`}>Learn more in your Deep Dive</Link></p>
+            <p><Link href={`/reading/${myDeepDive.id}#${growth.anchor}`}>Learn more in your Deep Dive</Link>{latestTransits && <> · <Link href={`/reading/${latestTransits.id}`}>Open my {ONE_TIME.yearahead.label}</Link></>}</p>
           </section>
         )}
         {ONE_TIME.yearahead.enabled && (
@@ -208,7 +216,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <summary>{ONE_TIME.yearahead.label}</summary>
             <p className="hint">{ONE_TIME.yearahead.blurb}</p>
             {hasTransits
-              ? <p className="hint">Yours is in My Charts.</p>
+              ? latestTransits ? <p><Link className="btn small" href={`/reading/${latestTransits.id}`}>Open my {ONE_TIME.yearahead.label}</Link></p> : <p className="hint">Yours is being written. It appears in My Charts when it&apos;s ready.</p>
               : can.yearahead
                 ? <BuyButton product="yearahead" label={`${ONE_TIME.yearahead.cta} · ${ONE_TIME.yearahead.price}`} />
                 : <p className="hint">Coming soon.</p>}
@@ -229,11 +237,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               <ul className="doc-list">{TIERS.deep.perks.map(x => <li key={x}>{x}</li>)}</ul>
               <p className="plan-price">{monthly}</p>
               {can.deep ? <CheckoutButton tier="deep" label={`Join monthly, ${monthly}`} /> : <p className="hint">Coming soon.</p>}
-              <p className="hint" style={{ marginTop: 10 }}>You're on the free plan. Cancel any time after joining.</p>
+              <p className="hint" style={{ marginTop: 10 }}>You're on the free plan. {MONTHLY_TERMS}</p>
             </>
           ) : (
             <>
-              <p className="hint">You're a member{profile.tier === "timeline" ? " on the earlier Timeline plan" : ""}. Your timeline update and insights arrive in My Charts on surprise days.</p>
+              <p className="hint">You're a member{profile.tier === "timeline" ? " on the earlier Timeline plan" : ""}. Your Month Ahead forecast arrives in My Charts each month{perks.questionsPerMonth > 0 ? ", and your plan keeps its personal insights and compatibility readings" : ""}. Cancel any time below; member features stay on until the end of the month you've paid for.</p>
               {profile.tier === "timeline" && can.deep && <div style={{ marginBottom: 10 }}><CheckoutButton tier="deep" label={`Switch to ${TIERS.deep.label}, ${monthly}`} /></div>}
               {perks.questionsPerMonth > 0 && (
                 <AskQuestion menu={QUESTION_MENU} remaining={Math.max(0, perks.questionsPerMonth - askedThisMonth)} perMonth={perks.questionsPerMonth}
@@ -245,9 +253,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </section>
 
         <section className="panel alerts-panel">
-          <h3>Turn on text alerts</h3>
-          <p>Get a text when your timeline is updated or your monthly update is ready.</p>
-          <PushButton vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} label="Turn on text alerts" />
+          <h3>Turn on browser notifications</h3>
+          <p>Get a notification on this device when a chart or your Month Ahead is ready. These come from your browser, not by text, and you can turn them off in your browser settings.</p>
+          <PushButton vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} label="Turn on browser notifications" />
         </section>
 
         <details className="full dash-fold" id="numerology">

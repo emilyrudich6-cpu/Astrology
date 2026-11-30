@@ -1,7 +1,7 @@
 // What's for sale, in one place: the Plans page, the sign-up summary and the buy pages all read this.
 import { ONE_TIME, TIERS } from "./config";
 import { priceMatches } from "./stripe";
-import { LAUNCH_DEEPDIVE, freeDeepDiveLive, blackFridayLive, BLACK_FRIDAY } from "./promo";
+import { LAUNCH_DEEPDIVE, freeDeepDiveLive, blackFridayLive, BLACK_FRIDAY, freeSynastryAvailable, freeDeepDiveAvailable } from "./promo";
 
 export type OfferKey = "synastry" | "deepdive" | "yearahead" | "deep";
 export interface Offer { key: OfferKey; label: string; price: string; priceLine: string; cta: string; blurb: string; path: string; lookupKey: string; interval: "month" | null }
@@ -31,6 +31,24 @@ export function promoNote(k: OfferKey, now = new Date()): string | null {
 /** The offer as it stands right now: the free Deep Dive shows as free with its claim button while the promo is on */
 export function offerNow(o: Offer, now = new Date()): Offer {
   return o.key === "deepdive" && freeDeepDiveLive(now) ? { ...o, priceLine: "Free", cta: LAUNCH_DEEPDIVE.cta } : o;
+}
+
+export interface ViewerPrice { free: boolean; priceLine: string; note: string | null; cta: string; label: string }
+
+/** What one viewer is offered right now, from the same server-side rules checkout uses:
+ *  signed in → Free only if this account can still claim it, otherwise the regular price;
+ *  signed out → the regular price, with the account-required promo note while the campaign runs. */
+export async function viewerPrice(k: "synastry" | "deepdive", userId: string | null | undefined, now = new Date()): Promise<ViewerPrice> {
+  const o = offer(k);
+  const live = k === "deepdive" ? freeDeepDiveLive(now) : blackFridayLive(now);
+  const free = !!userId && live && (k === "deepdive" ? await freeDeepDiveAvailable(userId) : await freeSynastryAvailable(userId));
+  const cta = free && k === "deepdive" ? LAUNCH_DEEPDIVE.cta : o.cta;
+  const note = !live ? null
+    : !userId ? (k === "synastry" ? `First Full Synastry free through ${BLACK_FRIDAY.endsLabel} · account required` : `Free through ${BLACK_FRIDAY.endsLabel} · account required`)
+    : free ? (k === "synastry" ? `Your first Full Synastry is free through ${BLACK_FRIDAY.endsLabel} · one per account` : `Free through ${BLACK_FRIDAY.endsLabel} · one per account`)
+    : null; // already claimed: regular price, no promo line
+  const priceLine = free ? "Free" : o.price;
+  return { free, priceLine, note, cta, label: `${cta} · ${priceLine}` };
 }
 
 /** The offer a sign-in or sign-up is on its way to, from the "next" address */

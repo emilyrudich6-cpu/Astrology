@@ -40,10 +40,15 @@ export const TIERS: Record<Tier, {
   deep: {
     // The subscription. Customers see "Vertex Point Monthly"; the internal key stays "deep" so existing members keep their plan.
     label: "Vertex Point Monthly", price: "$9.99 / month",
-    blurb: "Today, your Month Ahead and Friend Weather, plus short Synastry and Destiny Connections with every friend who opts in. One plan, no credits.",
-    perks: ["Today: your own transits, the Moon and retrogrades, every day", "Month Ahead: the broader themes active in your chart",
-      "Friend Weather: a snapshot of each opted-in friend's day", "Short Synastry with every friend who opts in: where you click and where you clash",
-      "Destiny Connections: North Node, South Node and Vertex contacts with each opted-in friend"],
+    // One verified list, shown on Plans, My Charts and Friends (and to be copied into the Stripe product description).
+    // Each line matches a working member check: Month Ahead (dashboard + Today, any paid tier), the monthly saved forecast
+    // (scheduleTimelines, monthlyTimeline), Friend Weather / short Synastry / Destiny Connections (friends/[id], isSubscriber).
+    blurb: "Month Ahead, Friend Weather, and short Synastry and Destiny Connections with every friend who opts in. Full Synastry and the Deep Dive stay separate one-time purchases.",
+    perks: ["Month Ahead: the broader themes active in your chart, plus a saved Month Ahead forecast in My Charts each month",
+      "Today, connected to your Month Ahead (Today itself is free with any account)",
+      "Short Synastry with every friend who opts in: where you click and where you clash",
+      "Destiny Connections: North Node, South Node and Vertex contacts with each opted-in friend",
+      "Friend Weather: a snapshot of the day for each friend who shares theirs"],
     monthlyTimeline: true, questionsPerMonth: 0, savedPeople: 30, compatPerMonth: 0, fullChart: false, // Full Synastry and the Deep Dive are their own purchases
     stripeLookupKey: "deep_monthly", // $9.99/month for new members
     legacyLookupKeys: ["vp_monthly"], // $18/month members keep their billing and their plan
@@ -51,6 +56,10 @@ export const TIERS: Record<Tier, {
     forSale: true,
   },
 };
+
+/** Renewal and cancellation, worded once for Plans, My Charts, Friends and checkout. Cancelling in the Stripe portal
+ *  ends the plan at the end of the paid period (the webhook keeps the tier while the subscription is still active). */
+export const MONTHLY_TERMS = "$9.99/month, renews each month until you cancel. Cancel any time from My Charts; member features stay on until the end of the month you've paid for.";
 
 /** One-time purchases for anyone signed in, subscribed or not. They arrive right away (about 2 minutes).
  *  Set enabled: false to hide one. */
@@ -71,7 +80,7 @@ export const ONE_TIME: Record<OneTimeKey, {
   extra: { enabled: true, membersOnly: true, // only members on the original $18 plan (see lib/plans.ts)
      label: "Extra synastry reading", price: "$3.99", blurb: "One more synastry reading this month, beyond the 2 in your plan.", stripeLookupKey: "compat_extra" },
   // Sold as "Upcoming Transits", in a small dropdown under the Deep Dive
-  yearahead: { enabled: true, label: "Upcoming Transits", price: "$7.77", cta: "Explore your transits", blurb: "Your next 12 months: every major transit peak date, grouped into themes and windows.", stripeLookupKey: "yearahead_v2" },
+  yearahead: { enabled: true, label: "Upcoming Transits (next 12 months)", price: "$7.77", cta: "Explore your transits", blurb: "Your next 12 months, one time: every major transit peak date, grouped into themes and windows. Separate from Monthly and from the two-year timeline inside the Deep Dive.", stripeLookupKey: "yearahead_v2" },
   // The long personalized report (angles, planets, aspects, houses, timeline). Stored as a "fullchart" reading.
   deepdive: { enabled: true, label: "Natal Chart Deep Dive", price: "$27", cta: "Get my deep dive", blurb: "Your long personal report: the angles, every planet and house, the aspects between them, and a timeline of exact dates.", stripeLookupKey: "natal_deepdive" },
   // Published only when FEATURE_AUDIO_PREORDER is on, AUDIO_DELIVERY_NOTE says when and how it's delivered, and the Stripe price exists

@@ -7,7 +7,8 @@ const toKey = (b64: string) => {
   return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
 };
 
-export default function PushButton({ vapidKey, label = "Turn on alerts" }: { vapidKey: string; label?: string }) {
+// Browser push notifications (Web Push, /api/push). Not SMS: every message here names the browser as the channel.
+export default function PushButton({ vapidKey, label = "Turn on browser notifications" }: { vapidKey: string; label?: string }) {
   const [state, setState] = useState<"checking" | "unsupported" | "ios-install" | "off" | "on" | "blocked">("checking");
   useEffect(() => {
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -23,16 +24,18 @@ export default function PushButton({ vapidKey, label = "Turn on alerts" }: { vap
   async function enable() {
     const perm = await Notification.requestPermission();
     if (perm !== "granted") { setState("blocked"); return; }
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(vapidKey) });
-    await fetch("/api/push", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(sub) });
-    setState("on");
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(vapidKey) });
+      const r = await fetch("/api/push", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(sub) });
+      setState(r.ok ? "on" : "off");
+    } catch { setState("unsupported"); }
   }
 
-  if (!vapidKey) return <p className="hint">Phone alerts aren't switched on for this site yet.</p>;
-  if (state === "on") return <p className="hint">Alerts are on for this device.</p>;
-  if (state === "blocked") return <p className="hint">Alerts are blocked. Turn them on for this site in your browser settings.</p>;
-  if (state === "ios-install") return <p className="hint">On iPhone: tap Share, then Add to Home Screen, open the site from your home screen and come back here.</p>;
-  if (state === "unsupported") return <p className="hint">This browser can't show alerts. You'll still get an email.</p>;
+  if (!vapidKey) return <p className="hint">Browser notifications aren't switched on for this site yet. You'll still get an email.</p>;
+  if (state === "on") return <p className="hint" role="status">Browser notifications are on for this device.</p>;
+  if (state === "blocked") return <p className="hint" role="status">Browser notifications are blocked for this site. To get them, allow notifications for vertexpoint.talk in your browser settings, then reload. You'll still get an email.</p>;
+  if (state === "ios-install") return <p className="hint">On iPhone, browser notifications need the site on your home screen: tap Share, then Add to Home Screen, open it from there and come back here.</p>;
+  if (state === "unsupported") return <p className="hint">This browser can't show notifications. You'll still get an email.</p>;
   return <button className="btn hot-pink alerts-btn" disabled={state === "checking"} onClick={enable}>{label}</button>;
 }

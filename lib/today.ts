@@ -21,6 +21,16 @@ export function localDay(tz?: string | null, now = new Date()): Day {
   return { iso: d.toISODate()!, label: `${d.toFormat("LLLL")} ${ordinal(d.day)}`, noon: d.set({ hour: 12, minute: 0, second: 0, millisecond: 0 }).toUTC().toJSDate(), tz: zone };
 }
 
+/** The viewer's timezone for "today", in one order everywhere: this device (vp_tz cookie) → the saved profile →
+ *  the visitor's location (Vercel's x-vercel-ip-timezone) → New York. Guests and members on the same device get the same day. */
+export function viewerZone(opts: { cookie?: string | null; profile?: string | null; ip?: string | null }): string {
+  for (const z of [opts.cookie, opts.profile, opts.ip]) {
+    const zone = z ? decodeURIComponent(z) : null;
+    if (zone && DateTime.local().setZone(zone).isValid) return zone;
+  }
+  return DEFAULT_TZ;
+}
+
 export interface TodayCard {
   badge: string;            // the transiting planet, or "The sky"
   title: string;            // "Jupiter in Leo sextiles your North Node"

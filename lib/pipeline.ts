@@ -83,6 +83,8 @@ export async function generateReading(id: string) {
       if (!person) throw new Error("Saved person was removed");
       out = await synastryDocReading(me, birthFromRow(person), person.relationship, asOf, { privateB: isEmily(person) });
     }
+    // Never mark an empty write as ready: it would open to a blank page. Throwing sends it to the normal retry/failed path.
+    if (!out?.body?.trim()) throw new Error("The reading came back empty");
     await db.from("readings").update({ status: "ready", title: out.title, body: out.body, error: null }).eq("id", id);
   } catch (e: any) {
     const failed = row.attempts + 1 >= MAX_ATTEMPTS;

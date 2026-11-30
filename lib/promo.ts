@@ -24,15 +24,19 @@ export async function freeSynastryAvailable(userId: string | null | undefined): 
 
 /** Claims the free reading and creates it for this person. Returns the reading id, or null if the account
  *  has already used it (or the offer is over), so the caller can carry on to normal checkout. */
-export async function claimFreeSynastry(userId: string, personId: string, chartKey?: string): Promise<string | null> {
+export type SynastryTarget = string | { friendId: string; relationship: string; title: string };
+export async function claimFreeSynastry(userId: string, target: SynastryTarget, chartKey?: string): Promise<string | null> {
   if (!blackFridayLive()) return null;
   const db = supabaseAdmin();
   const key = claimKey(userId);
   // The unique key means two clicks at once can't both get a free reading
   const { error: taken } = await db.from("purchases").insert({ user_id: userId, product: BLACK_FRIDAY.product, stripe_session_id: key, amount_cents: 0 });
   if (taken) return null;
+  // A saved chart (person) or a friend's own account (their chart stays on their account), same as a paid purchase
+  const who = typeof target === "string" ? { person_id: target, title: "Your synastry reading" }
+    : { friend_id: target.friendId, relationship: target.relationship, title: target.title };
   const { data: r } = await db.from("readings").insert({
-    user_id: userId, kind: "synastry", person_id: personId, chart_key: chartKey ?? null, title: "Your synastry reading", deliver_at: new Date().toISOString(), paid: true,
+    user_id: userId, kind: "synastry", ...who, chart_key: chartKey ?? null, deliver_at: new Date().toISOString(), paid: true,
   }).select("id").single();
   if (!r) {
     await db.from("purchases").delete().eq("stripe_session_id", key); // give the free reading back so they can try again

@@ -62,7 +62,7 @@ export default async function Result({ searchParams }: { searchParams: Promise<{
         <p className="hint">{born}{b.time ? ` at ${b.time}` : ", time unknown"}, {b.place}</p>
       </header>
 
-      <ChartReveal who={who} hasTime={!!b.time}
+      <ChartReveal who={who} hasTime={!!b.time} token={token}
         insight={revealInsight(c, !!unc.Moon, { planet: d.planet, sign: d.sign })}
         cards={[
           { key: "sun", planet: "Sun", glyph: "☉" + T, role: "who you are", sign: P.Sun.sign, degree: Math.floor(P.Sun.degree) },

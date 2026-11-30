@@ -149,7 +149,7 @@ export default function FullChartView({ doc, children }: { doc: FullChartDoc; ch
         <ul className="doc-list">{c.milestones.map((m, i) => <li key={m.id}><strong>{m.when}</strong> — {m.event}{byId(t.milestoneNotes, m.id, i)?.meaning ? <>: <Inline text={byId(t.milestoneNotes, m.id, i)!.meaning} /></> : null}</li>)}</ul>
       </Section>
 
-      <Section id="dd-timeline" title={`Your Timeline: ${h.timelineSpan}`} intro="Outer-planet transits are felt for weeks before and after the exact date. Several dates mean several passes because of retrogrades; the last one is usually the integration pass.">
+      <Section id="dd-timeline" title={`Your two-year timeline: ${h.timelineSpan}`} intro="Outer-planet transits are felt for weeks before and after the exact date. Several dates mean several passes because of retrogrades; the last one is usually the integration pass.">
         <h3 className="doc-h3">Today's sky: {h.prepared}</h3>
         <Rich text={t.todayIntro} />
         <ul className="doc-list">{t.todayBullets?.map((b, i) => <li key={i}><Inline text={b} /></li>)}</ul>

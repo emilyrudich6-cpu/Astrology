@@ -94,7 +94,7 @@ export default function SavedFriends({ friends, me, myName, max, plan, price }: 
               <button type="button" className={plan.remaining > 0 ? "btn primary" : "btn primary hot-pink"} disabled={busy === f.id} onClick={() => compareIncluded(f)}>{busy === f.id ? "Starting…" : plan.remaining > 0 ? "Start our chart" : `Start our chart, ${plan.extraPrice}`}</button>
             </div>
           )}
-          {!plan && <p className="hint">Compare charts opens the Compatibility (Synastry) Reading for you two, {price}.</p>}
+          {!plan && <p className="hint">Compare charts opens Full Synastry for you two: {price === "Free" ? "free for your account right now, no card needed" : `${price}, one time per pair`}.</p>}
         </div>
       ))}
       {msg && <p className="notice" role="status">{msg}</p>}

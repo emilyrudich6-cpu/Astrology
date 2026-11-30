@@ -9,6 +9,7 @@ import { FEATURES } from "@/lib/features";
 import { TIERS, Tier, ONE_TIME } from "@/lib/config";
 import { bigThree, SAVED_FRIENDS_MAX } from "@/lib/friends";
 import { currentOffer } from "@/lib/stripe";
+import { viewerPrice } from "@/lib/offers";
 import { planUsedThisMonth, allowanceStart } from "@/lib/quota";
 import { natalChart } from "@/lib/engine/natal";
 import { memberPerks } from "@/lib/plans";
@@ -28,6 +29,7 @@ export default async function Friends() {
   const { data: profile } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle();
   if (!profile?.birth_date) redirect(`/onboarding?next=${encodeURIComponent("/friends")}`);
   const member = isSubscriber(profile.tier);
+  const synView = await viewerPrice("synastry", user.id); // the same Free-or-price rule checkout uses
   const [code, friends] = await Promise.all([getInviteCode(user.id), listFriends(user.id)]);
 
   // North Node Connections: friends who allow comparison, ranked by contacts to MY North Node
@@ -136,7 +138,7 @@ export default async function Friends() {
             )}
           </div>
         ))}
-        {!member && <p className="hint">With {TIERS.deep.label} ({TIERS.deep.price.replace(" / ", "/")}): short Synastry, Destiny Connections and Friend Weather with every friend who opts in. Friends only need a free account. Full Synastry is {ONE_TIME.synastry.price} per pair for everyone.</p>}
+        {!member && <p className="hint">With {TIERS.deep.label} ({TIERS.deep.price.replace(" / ", "/")}): short Synastry, Destiny Connections and Friend Weather with every friend who opts in. Friends only need a free account. Cancel any time. {ONE_TIME.synastry.label} is a separate one-time purchase: {synView.free ? <>free for your account right now ({synView.note})</> : <>{ONE_TIME.synastry.price} per pair</>}.</p>}
       </section>
 
       <section className="narrow" id="saved" aria-labelledby="saved-heading" style={{ maxWidth: 620 }}>
@@ -144,7 +146,7 @@ export default async function Friends() {
           <h3 id="saved-heading">Saved charts</h3>
           <p className="hint">Charts you&apos;ve typed in yourself, for people who aren&apos;t on Vertex Point. {ONE_TIME.synastry.label}: <Link href="/synastry">see an example</Link>.</p>
           <SavedFriends friends={saved} me={bigThree(birthFromRow(profile))} myName={profile.name || "You"} max={SAVED_FRIENDS_MAX}
-            price={compat?.price ?? ONE_TIME.synastry.price}
+            price={synView.free ? "Free" : compat?.price ?? ONE_TIME.synastry.price}
             plan={perks.compatPerMonth > 0 ? { perMonth: perks.compatPerMonth, remaining: Math.max(0, perks.compatPerMonth - used), extraPrice: ONE_TIME.extra.price, renews } : null} />
         </div>
       </section>

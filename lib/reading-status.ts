@@ -12,7 +12,7 @@ export interface ReadingRow {
 export interface Card { id: string; kind: string; personId: string | null; state: CardState; since: string }
 
 export const KIND_NAME: Record<string, string> = {
-  fullchart: "Natal Chart Deep Dive", synastry: "Synastry chart", natal: "chart", timeline: "timeline", yearahead: "Upcoming Transits", question: "insight",
+  fullchart: "Natal Chart Deep Dive", synastry: "Synastry chart", natal: "chart", timeline: "Month Ahead", yearahead: "Upcoming Transits (next 12 months)", question: "insight",
 };
 
 export function cardState(r: ReadingRow, now = Date.now()): CardState | null {
@@ -44,3 +44,21 @@ export function readingCards(rows: ReadingRow[], now = Date.now()): Card[] {
   });
   return out;
 }
+
+/** A saved report with no text: delivered, but there's nothing to open (an older write that came back empty) */
+export const isBlank = (body: string | null | undefined) => !body || !body.trim();
+
+/** The name My Charts shows for a saved report. Report bodies and stored titles are left as they were written;
+ *  only the label changes, so the standalone 12-month forecast and the monthly forecast read as different products. */
+export function displayTitle(r: { kind: string; title: string | null; created_at: string; delivered_at?: string | null }): string {
+  const range = r.title?.includes(":") ? r.title.slice(r.title.indexOf(":") + 1).trim().replace(/ to /, " – ") : null;
+  if (r.kind === "yearahead") return `Upcoming Transits (next 12 months)${range ? ` · ${range}` : ""}`;
+  if (r.kind === "timeline") return `Month Ahead${range ? ` · ${range}` : ""}`;
+  return r.title ?? KIND_NAME[r.kind] ?? "Your chart";
+}
+
+/** Deep Dive family: the earlier "natal" Deep Dive and today's "fullchart" are the same product to the reader */
+export const sameReport = (a: { kind: string; person_id?: string | null; friend_id?: string | null }, b: { kind: string; person_id?: string | null; friend_id?: string | null }) => {
+  const fam = (k: string) => (k === "natal" || k === "fullchart" ? "deepdive" : k);
+  return fam(a.kind) === fam(b.kind) && (a.person_id ?? null) === (b.person_id ?? null) && (a.friend_id ?? null) === (b.friend_id ?? null);
+};

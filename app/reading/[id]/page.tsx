@@ -11,6 +11,8 @@ import EmilyCard, { CompareWithFriend } from "@/components/EmilyCard";
 import { isEmily } from "@/lib/emily";
 import { compareAccess, CLOSED_REASON } from "@/lib/friendships";
 import { natalChart } from "@/lib/engine/natal";
+import RetryReading from "@/components/RetryReading";
+import { isBlank, sameReport, displayTitle } from "@/lib/reading-status";
 import { birthFromRow } from "@/lib/pipeline";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +36,23 @@ export default async function Reading({ params }: { params: Promise<{ id: string
       </section>
     );
   }
-  if (!r.body) return <section className="narrow reading"><p>This chart hasn't been written yet.</p></section>;
+  if (isBlank(r.body)) {
+    // Say what state it's in instead of a dead end: failed or empty can be written again for free; a newer ready copy opens directly
+    const { data: newer } = r.user_id === user.id ? await db.from("readings").select("id,kind,person_id,friend_id,delivered_at,title,created_at")
+      .eq("user_id", user.id).not("delivered_at", "is", null).not("body", "is", null).neq("body", "").neq("id", id).order("delivered_at", { ascending: false }).limit(50) : { data: [] as any[] };
+    const ready = (newer ?? []).find(n => sameReport(n, r));
+    return (
+      <section className="narrow reading">
+        <p className="no-print"><Link href="/dashboard">Back to My Charts</Link></p>
+        <h1 style={{ fontSize: "var(--step-2)" }}>{displayTitle(r)}</h1>
+        {r.status === "failed" || r.delivered_at
+          ? <p className="notice" role="status">This copy didn&apos;t finish writing, so there&apos;s nothing to show here. {ready ? "Your finished one is ready." : "You can write it again. It's free: nothing is charged again."}</p>
+          : <p className="notice" role="status">This is still being written. It appears in My Charts as soon as it&apos;s ready.</p>}
+        {ready ? <p><Link className="btn hot-pink" href={`/reading/${ready.id}`}>Open {displayTitle(ready)}</Link></p>
+          : r.user_id === user.id && (r.status === "failed" || r.delivered_at) ? <RetryReading id={r.id} label="Write it again · Free" /> : null}
+      </section>
+    );
+  }
   if (r.user_id === user.id && !r.read_at) await db.from("readings").update({ read_at: new Date().toISOString() }).eq("id", id);
   // The Deep Dive opens with the chart and its tables, so it needs the owner's birth details
   let chart = null;

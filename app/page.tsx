@@ -1,17 +1,17 @@
 import Link from "next/link";
 import InvitedBanner from "@/components/InvitedBanner";
-import { availability } from "@/lib/offers";
+import { availability, viewerPrice } from "@/lib/offers";
+import { currentUser } from "@/lib/supabase";
 import NewsletterSignup from "@/components/NewsletterSignup";
 import InstallBanner from "@/components/InstallBanner";
-import { blackFridayLive, BLACK_FRIDAY, freeDeepDiveLive } from "@/lib/promo";
 
-export const revalidate = 300; // promo labels come down within 5 minutes of an offer ending
+// Promo lines depend on the viewer (signed out: account required; signed in: only what this account can still claim)
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const available = await availability();
-  // One promo switch for the whole page: the same Cyber Monday cutoff checkout uses
-  const promo = blackFridayLive();
-  const freeNote = <span className="hero-note"><mark className="marker">Free through {BLACK_FRIDAY.endsLabel}</mark></span>;
+  const user = await currentUser().catch(() => null);
+  const [available, deep, syn] = await Promise.all([availability(), viewerPrice("deepdive", user?.id), viewerPrice("synastry", user?.id)]);
+  const note = (t: string | null) => t && <span className="hero-note"><mark className="marker">{t}</mark></span>;
   return (
     <div className="home-stars">
       <InstallBanner />
@@ -22,24 +22,21 @@ export default async function Home() {
           <p className="sub">Get to know what the rest of the sky says about you.</p>
           <p className="support">Explore a comprehensive astrological chart based on the sky at the time and place you were born.</p>
           <div className="hero-actions">
-            {/* During the promo the basic chart button steps aside (/chart still works); it comes back when the promo ends */}
-            {!promo && (
-              <div className="hero-cta">
-                <Link className="btn primary hot-pink" href="/chart">Get my basic chart free</Link>
-                <span className="hero-note">No account needed</span>
-              </div>
-            )}
+            {/* The free chart is always the first step; Deep Dive and Synastry follow as separate next steps */}
+            <div className="hero-cta">
+              <Link className="btn primary hot-pink" href="/chart">Get my free chart</Link>
+              <span className="hero-note">No account needed</span>
+            </div>
             {available.deepdive && (
               <div className="hero-cta">
-                <Link className="btn hot-pink outlined btn-script hero-offer" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>{freeDeepDiveLive() ? "Claim" : "Get"} my astrological Deep Dive</Link>
-                {freeDeepDiveLive() && freeNote}
+                <Link className="btn hot-pink outlined btn-script hero-offer" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>{deep.free || (!user && deep.note) ? "Claim" : "Get"} my astrological Deep Dive</Link>
+                {note(deep.note)}
               </div>
             )}
             <div className="hero-cta">
               <Link className="btn hot-pink outlined btn-script hero-offer" href="/synastry">Synastry</Link>
               <p className="hero-cta-description">Overlay your chart with someone else&apos;s to see how you connect.</p>
-              {/* The same offer checkout honors: a new account's first Full Synastry is free */}
-              {promo && freeNote}
+              {note(syn.note)}
             </div>
           </div>
         </div>

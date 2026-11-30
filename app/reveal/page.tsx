@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { currentUser, supabaseAdmin } from "@/lib/supabase";
-import { ONE_TIME } from "@/lib/config";
+import { viewerPrice } from "@/lib/offers";
 import { typeLabel } from "@/lib/relationship";
 
 export const metadata: Metadata = { title: "Your first connection · Vertex Point", robots: { index: false } };
@@ -14,6 +14,7 @@ export default async function Reveal() {
   if (!user) redirect(`/login?next=${encodeURIComponent("/reveal")}`);
   const { data } = await supabaseAdmin().from("first_reveals").select("result,person_id").eq("user_id", user.id).maybeSingle();
   const r = data?.result as any;
+  const synView = await viewerPrice("synastry", user.id);
   return (
     <section className="narrow fc-page" style={{ padding: "36px 22px 90px", maxWidth: 560 }}>
       {!r ? (
@@ -26,7 +27,8 @@ export default async function Reveal() {
           <h1 style={{ fontSize: "var(--step-2)" }}>{r.you === "You" ? "Your" : `${r.you}'s`} {r.yourPoint} {r.aspect} {r.them}&apos;s {r.theirPoint}</h1>
           <p className="fc-orb">Orb {r.orbText}</p>
           <p>{r.line}</p>
-          <p><Link className="btn primary hot-pink" href={data?.person_id ? `/buy/synastry?friend=${data.person_id}` : "/buy/synastry"}>{ONE_TIME.synastry.cta} · {ONE_TIME.synastry.price}</Link></p>
+          <p><Link className="btn primary hot-pink" href={data?.person_id ? `/buy/synastry?friend=${data.person_id}` : "/buy/synastry"}>GET THE FULL TEA · {synView.priceLine}</Link></p>
+          {synView.note && <p className="hint">{synView.note}. No card needed.</p>}
           <p className="hint">{r.them}&apos;s chart is saved privately to your account under <Link href="/friends#saved">Saved charts</Link>.</p>
         </div>
       )}

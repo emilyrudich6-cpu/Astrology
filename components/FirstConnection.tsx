@@ -5,11 +5,16 @@ import { useEffect, useState } from "react";
 import BirthForm from "./BirthForm";
 import WhoIsThis from "./WhoIsThis";
 import { typeLabel } from "@/lib/relationship";
+import { decodeBirth } from "@/lib/freechart";
+
+/** Where the free chart hands its first person to this form: the browser tab only, never the URL */
+export const CHART_HANDOFF_KEY = "vp_compare_me";
 
 type Result = { relationship?: string; you: string; them: string; aspect: string; yourPoint: string; theirPoint: string; orbText: string; line: string; approximate: boolean };
 const KEY = "vp_first_connection";
 
-export default function FirstConnection({ signedIn, fullCta }: { signedIn: boolean; fullCta: string }) {
+/** `fullCta`/`fullHref`/`offerNote`: the one upgrade button and its one-line offer, shown once below the form or result */
+export default function FirstConnection({ signedIn, fullCta, fullHref, offerNote }: { signedIn: boolean; fullCta: string; fullHref: string; offerNote: string }) {
   // The type comes first; nothing is selected to start
   const [who, setWho] = useState<string | null>(null);
   const [typed, setTyped] = useState(false);
@@ -20,10 +25,29 @@ export default function FirstConnection({ signedIn, fullCta }: { signedIn: boole
     return () => window.removeEventListener("vp:synastry-type", on);
   }, []);
   const [err, setErr] = useState("");
+  const [fromChart, setFromChart] = useState(false);
+  const [draft, setDraft] = useState<Record<string, any> | null>(null); // "Edit" reopens the form with these filled in
   const [me, setMe] = useState<Record<string, unknown> | null>(null);
   const [res, setRes] = useState<{ result?: Result; token?: string; used?: boolean; none?: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
+  // From a finished free chart: that chart becomes "You" here (with an Edit link). It travels in this tab's storage as the
+  // same encoded chart the result page already holds, so no birth details go into this page's address.
+  useEffect(() => {
+    if (!new URLSearchParams(location.search).has("from")) return;
+    let token: string | null = null;
+    try { token = sessionStorage.getItem(CHART_HANDOFF_KEY); } catch { /* storage blocked: the form starts empty */ }
+    const b = decodeBirth(token);
+    if (!b) return;
+    setMe({ name: b.name === "You" ? "" : b.name, birth_date: b.date, birth_time: b.time, birth_place: b.place, latitude: b.latitude, longitude: b.longitude, timezone: b.timezone });
+    setFromChart(true);
+  }, []);
+  const upgrade = (
+    <div className="fc-upgrade">
+      <a className="btn hot-pink fc-tea" href={fullHref}>{fullCta}</a>
+      <p className="hint">{offerNote}</p>
+    </div>
+  );
 
   async function save() {
     if (!res?.token) return;
@@ -40,7 +64,9 @@ export default function FirstConnection({ signedIn, fullCta }: { signedIn: boole
     <div className="who-first">
       <WhoIsThis value={who} heading="What type of synastry?" onChange={v => { setWho(v); setErr(""); }} />
       {err && <p className="error" role="alert">{err}</p>}
+      {fromChart && me && <p className="hint">Your chart is ready to compare: {String(me.name || "you")} · {String(me.birth_date)}{me.birth_time ? "" : " · birth time unknown"}.</p>}
       <button type="button" className="btn hot-pink" onClick={() => (who ? setTyped(true) : setErr("Choose Platonic or Romantic first."))}>Continue</button>
+      {upgrade}
     </div>
   );
   if (res?.result) {
@@ -55,7 +81,8 @@ export default function FirstConnection({ signedIn, fullCta }: { signedIn: boole
         <p>{r.line}</p>
         {!res.used && <button type="button" className="btn" disabled={saving} onClick={save}>{saving ? "Saving…" : signedIn ? "Save it to my account" : "Save it: create a free account"}</button>}
         {msg && <p className="error" role="alert">{msg}</p>}
-        <p className="hint">Want everything between you two? <a href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{fullCta}</a></p>
+        <p className="hint">Want everything between you two?</p>
+        {upgrade}
       </div>
     );
   }
@@ -63,15 +90,16 @@ export default function FirstConnection({ signedIn, fullCta }: { signedIn: boole
     <div className="founder-form">
       {res?.none && <p className="notice">No single contact stood out clearly between these two charts. Try adding a birth time.</p>}
       {!me ? (
-        <><p className="who-summary">{typeLabel(who)} <button type="button" className="linklike" onClick={() => setTyped(false)}>Change</button></p><h3>Your birth details</h3><BirthForm key="me" endpoint="" submitLabel="Next: their details" onCollect={setMe} /></>
+        <><p className="who-summary">{typeLabel(who)} <button type="button" className="linklike" onClick={() => setTyped(false)}>Change</button></p><h3>Your birth details</h3><BirthForm key="me" endpoint="" submitLabel="Next: their details" initial={draft ?? undefined} onCollect={setMe} /></>
       ) : (
         <>
-          <p className="who-summary">{typeLabel(who)} · You: {String(me.name || "you")} · {String(me.birth_date)} <button type="button" className="linklike" onClick={() => setMe(null)}>Edit</button></p>
+          <p className="who-summary">{typeLabel(who)} · You: {String(me.name || "you")} · {String(me.birth_date)}{me.birth_time ? "" : " · time unknown"} <button type="button" className="linklike" onClick={() => { setDraft(me); setMe(null); setFromChart(false); }}>Edit</button></p>
           <h3>Their birth details</h3>
           <BirthForm key="them" endpoint="/api/free/reveal" askWho initialWho={who} theirs nameLabel="Their name" submitLabel="Reveal my first connection · Free"
             extra={{ me: JSON.stringify(me) }} onResult={j => setRes(j)} />
         </>
       )}
+      {upgrade}
     </div>
   );
 }

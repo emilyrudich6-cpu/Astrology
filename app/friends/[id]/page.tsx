@@ -1,3 +1,4 @@
+import { viewerPrice } from "@/lib/offers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -54,7 +55,8 @@ export default async function FriendPage({ params, searchParams }: { params: Pro
     // "Why today?" only when a verified current transit touches both charts
     why = pairTodayLine(natalChart(birthFromRow(access.viewer)), natalChart(birthFromRow(access.friend)), localDay(access.viewer.timezone), f.name);
   }
-  const fullLabel = `${ONE_TIME.synastry.cta} · ${ONE_TIME.synastry.price}`; // same price for everyone
+  const synView = await viewerPrice("synastry", user.id); // Free only while this account can still claim it, same rule as /api/buy
+  const fullLabel = synView.label;
 
   return (
     <section className="narrow friends-page" style={{ padding: "32px 22px 90px", maxWidth: 620 }}>
@@ -98,7 +100,7 @@ export default async function FriendPage({ params, searchParams }: { params: Pro
                 {along.approximate && <p className="hint">One birth time is missing, so only contacts that hold all day are shown.</p>}
               </div>
             ) : (
-              <p className="hint">The short synastry chart, Destiny Connections and Friend Weather are part of <Link href="/dashboard?plan=deep">{TIERS.deep.label}, {TIERS.deep.price.replace(" / ", "/")}</Link>. {f.name} only needs a free account.</p>
+              <p className="hint">Short Synastry, Destiny Connections and Friend Weather are part of <Link href="/dashboard?plan=deep">{TIERS.deep.label}, {TIERS.deep.price.replace(" / ", "/")}</Link>. {f.name} only needs a free account.</p>
             )}
           </div>
 
@@ -112,6 +114,7 @@ export default async function FriendPage({ params, searchParams }: { params: Pro
             ) : (
               <>
                 <p className="hint">{ONE_TIME.synastry.blurb} {f.name}&apos;s birth details stay private.</p>
+                {synView.note && <p className="hint"><mark className="marker">{synView.note}</mark></p>}
                 <FriendFullSynastry friendId={id} label={fullLabel} />
               </>
             )}

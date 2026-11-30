@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import CompareMyChart from "./CompareMyChart";
 
 const paras = (t: string) => t.split(/\n{2,}/).map((p, i) => {
   const clean = p.replace(/\*\*/g, "").trim();
@@ -69,7 +70,7 @@ export function TopicInsight({ b }: { b: string }) {
         <div className="follow">
           <p className="kicker-italic small rose">Is there someone you had in mind? ♡</p>
           <p className="hint">A synastry chart puts your chart next to theirs: attraction, communication, friction, and when your timelines line up.</p>
-          <Link className="btn small" href="/synastry">Compare our charts</Link>
+          <CompareMyChart token={b} label="Compare our charts" />
         </div>
       )}
       {topic && topic !== "love" && !busy && (
@@ -79,6 +80,9 @@ export function TopicInsight({ b }: { b: string }) {
   );
 }
 
+// Exactly what the public share page shows: the first name (when one was entered) and the Sun, Moon and Rising signs
+const SHARE_NOTE = "Link ready. It shows your first name (if you entered one) and your Sun, Moon and Rising signs. Your birth date, time and place stay private.";
+
 /** Share my Big Three, Email me my chart. */
 export function ChartActions({ b, shareUrl }: { b: string; shareUrl: string }) {
   const [emailOpen, setEmailOpen] = useState(false);
@@ -87,9 +91,9 @@ export function ChartActions({ b, shareUrl }: { b: string; shareUrl: string }) {
   const [busy, setBusy] = useState(false);
   async function share() {
     const url = location.origin + shareUrl;
-    if (navigator.share) { try { await navigator.share({ title: "My Big Three", url }); return; } catch { return; } }
+    if (navigator.share) { try { await navigator.share({ title: "My Big Three", url }); setMsg(SHARE_NOTE); return; } catch { return; } }
     await navigator.clipboard?.writeText(url).catch(() => {});
-    setMsg("Link copied. It shows your three signs only, never your birth details.");
+    setMsg(SHARE_NOTE);
   }
   async function send(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMsg("");

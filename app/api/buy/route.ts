@@ -61,6 +61,13 @@ export async function POST(req: Request) {
     metadata.friend_id = fid;
     metadata.relationship = normalizeWho(body.relationship) ?? "platonic";
     metadata.chart_key = pairKey(access.viewer, access.friend);
+    // Cyber Monday: the account's one free Full Synastry also covers a friend on Vertex Point (no card).
+    // The same unique claim key as every other claim, so a second click or a second tab can't use it twice.
+    const readingId = await claimFreeSynastry(user.id, { friendId: fid, relationship: metadata.relationship, title: `You & ${access.friend.name || "your friend"}` }, metadata.chart_key);
+    if (readingId) {
+      after(() => writeNow([readingId]));
+      return NextResponse.json({ url: `/friends/${fid}?reading=${readingId}` });
+    }
   } else if (product === "synastry" && body.preset === "emily") {
     // "Run synastry with Emily": her details come from the server, never from the browser
     const row = emilyPersonRow();

@@ -8,7 +8,7 @@ import InviteCard from "@/components/InviteCard";
 import { FEATURES } from "@/lib/features";
 import { currentUser } from "@/lib/supabase";
 import { getInviteCode, inviteLink, inviteStatus } from "@/lib/referrals";
-import { blackFridayLive, BLACK_FRIDAY } from "@/lib/promo";
+import { viewerPrice } from "@/lib/offers";
 import { emilyReady } from "@/lib/emily";
 import FounderCompare from "@/components/FounderCompare";
 import FirstConnection from "@/components/FirstConnection";
@@ -61,9 +61,15 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
       planets={c.planets.map(p => ({ name: p.name, lon: p.lon, retrograde: p.retrograde }))} aspects={[]} />
   );
   const offer = ONE_TIME.synastry;
-  const free = blackFridayLive();
-  const ctaLabel = free ? `${offer.cta} · Free for Black Friday` : `${offer.cta} · ${offer.price}`;
-  const signedIn = !!(await currentUser());
+  const user = await currentUser();
+  const signedIn = !!user;
+  // The same rule checkout uses: Free only for a signed-in account that can still claim it; signed out, an account-required note
+  const v = await viewerPrice("synastry", user?.id);
+  const free = v.free;
+  const ctaLabel = `GET THE FULL TEA · ${v.priceLine}`;
+  const offerNote = v.free ? `${v.note}. No card needed. Regular price ${offer.price} per pair, paid once, saved for good.`
+    : v.note ? `${v.note}. Regular price ${offer.price} per pair, paid once, saved for good.`
+    : `${offer.price} per pair, paid once, and your chart stays saved so you can revisit it anytime.`;
   // The full example is the real report, written once and saved; until then the short example shows
   const doc = await exampleDoc();
   // Quote and teaser come from the saved report itself, so they always match it
@@ -84,14 +90,11 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
         <p className="support">Overlay your birth chart with someone else&apos;s to see how your astrological placements interact. Try it with a friend, a crush, or a partner.</p>
         <div className="duo-cta bubble" id="first">
           {/* The real picker comes first: Platonic or Romantic, then birth details */}
-          <FirstConnection signedIn={signedIn} fullCta={ctaLabel} />
           <p className="hint">Free: one real connection between two charts, with the aspect and exact orb. No account needed to see it.</p>
-          <p style={{ marginTop: 14 }}><Link className="btn hot-pink" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{ctaLabel}</Link></p>
-          <p className="hint">{free
-            ? <>Your first Full Synastry chart is free through {BLACK_FRIDAY.endsLabel}. One per account, no card needed. The regular price is {offer.price} per pair, paid once, and your chart stays saved so you can revisit it anytime.</>
-            : <>Full Synastry is {offer.price} per pair, paid once, and your chart stays saved so you can revisit it anytime.</>}</p>
-          <p className="member-link"><Link href="/plans">Or join {TIERS.deep.label} and save synastry with all of your friends.</Link></p>
-          <p className="member-small">{TIERS.deep.price.replace(" / ", "/")} · Short synastry charts and Destiny Connections with friends who opt in.</p>
+          {/* One upgrade button and one offer line, drawn by the form itself so it never repeats under a result */}
+          <FirstConnection signedIn={signedIn} fullCta={ctaLabel} fullHref={`/login?next=${encodeURIComponent("/buy/synastry")}`} offerNote={offerNote} />
+          <p className="member-link"><Link href="/plans">Or join {TIERS.deep.label}: short Synastry (not Full Synastry) with every friend who opts in.</Link></p>
+          <p className="member-small">{TIERS.deep.price.replace(" / ", "/")} · Short Synastry and Destiny Connections with friends who opt in. Cancel any time.</p>
         </div>
         {/* Right under the main form: "Don't know anyone?" → Compare your chart with Emily (always Platonic) */}
         {emilyReady() && (
