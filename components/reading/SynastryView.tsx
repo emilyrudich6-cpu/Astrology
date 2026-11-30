@@ -3,7 +3,7 @@ import { Rich, Inline, byId } from "./Rich";
 import type { SynastryDoc } from "@/lib/synastry-doc";
 import { typeLabel } from "@/lib/relationship";
 import type { StarOverlay } from "@/lib/shared-stars-server";
-import { sharedStarText } from "@/lib/fixed-stars";
+import { sharedStarText, sharedStarCount } from "@/lib/fixed-stars";
 
 const TAG_CLASS: Record<string, string> = {
   SWEET: "tag-sweet", HEAT: "tag-heat", GLUE: "tag-glue", INTENSE: "tag-intense", ELECTRIC: "tag-electric", FOGGY: "tag-foggy", FRICTION: "tag-friction",
@@ -116,7 +116,7 @@ export default function SynastryView({ doc, stars }: { doc: SynastryDoc; stars?:
       {/* Shared fixed stars: a star within 1° of a planet or angle in both charts, grouped by the chart connection */}
       {stars && stars.groups.length > 0 && (
         <details className="doc-section shared-stars" id="syn-stars">
-          <summary><h2>Shared fixed stars <span className="doc-sub">({stars.groups.reduce((n, g) => n + g.stars.length, 0)})</span></h2></summary>
+          <summary><h2>Shared fixed stars</h2> <span className="doc-sub">{sharedStarCount(stars.groups)}</span></summary>
           <p className="doc-intro">The same star within 1° of a point in each chart, each worked out for its own birth date. Orbs are approximate.</p>
           <ul className="shared-star-list">{stars.groups.map(g => (
             <li key={g.key}>

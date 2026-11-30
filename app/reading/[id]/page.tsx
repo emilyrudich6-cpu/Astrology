@@ -24,10 +24,12 @@ import { birthFromRow } from "@/lib/pipeline";
 
 export const dynamic = "force-dynamic";
 
-export default async function Reading({ params }: { params: Promise<{ id: string }> }) {
+export default async function Reading({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ open?: string }> }) {
   const { id } = await params;
+  const { open } = await searchParams;
   const user = await currentUser();
-  if (!user) redirect(`/login?next=/reading/${id}`);
+  // Keep the section to open (e.g. the timeline) through sign-in
+  if (!user) redirect(`/login?next=${encodeURIComponent(`/reading/${id}${open && /^[a-z0-9-]+$/.test(open) ? `?open=${open}` : ""}`)}`);
   const db = supabaseAdmin();
   const { data: r } = await db.from("readings").select("*").eq("id", id).maybeSingle();
   const admin = isAdmin(user.email);

@@ -102,3 +102,12 @@ export function sharedStarText(g: SharedStarGroup, nameA: string, nameB: string,
   const lens = romantic ? "In a romance this can be something you recognise in each other." : "In a friendship this can be something you recognise in each other.";
   return `${link} ${star} ${lens}`;
 }
+
+const NUM = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const word = (n: number) => NUM[n] ?? String(n);
+/** "Three shared stars across two chart connections" */
+export function sharedStarCount(groups: SharedStarGroup[]): string {
+  const stars = groups.reduce((n, g) => n + g.stars.length, 0), links = groups.length;
+  const w = word(stars);
+  return `${w[0].toUpperCase()}${w.slice(1)} shared star${stars === 1 ? "" : "s"} across ${word(links)} chart connection${links === 1 ? "" : "s"}`;
+}

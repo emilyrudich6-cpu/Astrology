@@ -20,6 +20,8 @@ import Numerology from "@/components/Numerology";
 import SeeingNumbersCard from "@/components/SeeingNumbersCard";
 import { mostLogged } from "@/lib/seeing-numbers";
 import OfferSummary from "@/components/OfferSummary";
+import PeopleCharts from "@/components/PeopleCharts";
+import { peopleFor, arrange } from "@/lib/chart-people";
 import StripePreconnect from "@/components/StripePreconnect";
 import { offer, availability, viewerPrice } from "@/lib/offers";
 import InviteCard from "@/components/InviteCard";
@@ -52,7 +54,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       : await q.eq("product", bought).order("created_at", { ascending: false }).limit(1).maybeSingle();
     boughtReadingId = pu?.reading_id ?? null;
   }
-  const { data: readings } = await db.from("readings").select("id,kind,title,status,attempts,person_id,deliver_at,delivered_at,read_at,created_at,claimed_at")
+  const { data: readings } = await db.from("readings").select("id,kind,title,status,attempts,person_id,friend_id,relationship,deliver_at,delivered_at,read_at,created_at,claimed_at")
     .eq("user_id", user.id).order("created_at", { ascending: false }).limit(100);
   // Saved reports with no text (an older write that came back empty): never listed as ready
   const { data: blankRows } = await db.from("readings").select("id").eq("user_id", user.id).not("delivered_at", "is", null).or("body.is.null,body.eq.");
@@ -60,6 +62,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const allDelivered = (readings ?? []).filter(r => r.delivered_at).sort((a, b) => b.delivered_at!.localeCompare(a.delivered_at!));
   // A blank copy is dropped when a finished copy of the same report exists; otherwise it stays, marked, with a free rewrite
   const delivered = allDelivered.filter(r => !blank.has(r.id) || !allDelivered.some(n => n.id !== r.id && !blank.has(n.id) && sameReport(n, r as any)));
+  // Synastry lives under each person below; this list keeps the viewer's own charts (Deep Dive, transits, Month Ahead)
+  const byPerson = await peopleFor(user.id, (readings ?? []).filter(r => !blank.has(r.id)));
+  const peopleView = arrange(byPerson.groups);
+  const inPeople = new Set(byPerson.groups.flatMap(g => g.comparisons.map(c => c.id)));
+  const ownCharts = delivered.filter(r => !inPeople.has(r.id));
   const onTheWay = (readings ?? []).filter(r => !r.delivered_at && r.status !== "failed");
   const natalPending = onTheWay.some(r => r.kind === "natal");
   // Each reading being written (or that failed) gets its own card with its own status
@@ -163,12 +170,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         )}
         {delivered.length === 0 && onTheWay.length === 0 && <p className="onway">Your saved charts will appear here.</p>}
         <ul className="inbox">
-          {delivered.map(r => (
+          {ownCharts.map(r => (
             <li key={r.id} className={r.read_at ? "" : "unread"}>
               <Link href={`/reading/${r.id}`}><span className="t">{displayTitle(r)}{blank.has(r.id) && <span className="hint"> · Didn&apos;t finish writing. Open to write it again, free</span>}</span><span className="d">{fmt(r.delivered_at!)}</span></Link>
             </li>
           ))}
         </ul>
+        <PeopleCharts pinned={peopleView.pinned} others={peopleView.others} hidden={peopleView.hidden} prefs={byPerson.prefsAvailable} />
 
         {ahead.length > 0 && (
           <section className="panel month-ahead" id="month-ahead" style={{ marginTop: 32 }}>
@@ -205,10 +213,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         )}
         {growth && myDeepDive && (
           <section className="panel growth-preview">
-            <p className="growth-kicker">✦ From your two-year timeline</p>
+            <p className="growth-kicker">✦ From your Deep Dive&apos;s two-year timeline</p>
             <h3>Where you may be growing: {growth.area}</h3>
             <p>{growth.takeaway}</p>
-            <p><Link href={`/reading/${myDeepDive.id}#${growth.anchor}`}>Learn more in your Deep Dive</Link>{latestTransits && <> · <Link href={`/reading/${latestTransits.id}`}>Open my {ONE_TIME.yearahead.label}</Link></>}</p>
+            {/* Straight to the Deep Dive's timeline, opened; ?open= survives a sign-in round trip */}
+            <p><Link href={`/reading/${myDeepDive.id}?open=dd-timeline#dd-timeline`}>Learn more in your Deep Dive</Link>{latestTransits && <> · <Link href={`/reading/${latestTransits.id}`}>Open my {ONE_TIME.yearahead.label}</Link></>}</p>
           </section>
         )}
         {ONE_TIME.yearahead.enabled && (

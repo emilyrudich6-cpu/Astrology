@@ -1,6 +1,6 @@
 // Fixed stars and Shared fixed stars: synthetic charts at J2000 (so a star's position is its catalog longitude) and
 // fictional people. Run: READINGS_DRY_RUN=1 npx tsx engine-tests/fixed-stars.ts
-import { starContactsForChart, groupShared, natalStars, sharedStars, sharedStarText, SHARED_STAR_ORB } from "../lib/fixed-stars";
+import { starContactsForChart, groupShared, natalStars, sharedStars, sharedStarText, sharedStarCount, SHARED_STAR_ORB } from "../lib/fixed-stars";
 import { STARS, resolveStar } from "../lib/engine/stars";
 import { fixedStars } from "../lib/engine/extras";
 import { natalChart, type NatalChart } from "../lib/engine/natal";
@@ -50,6 +50,10 @@ ok(g.length === 1 && g[0].stars.length === 2 && g[0].stars.map(s => s.id).sort()
 const txt = sharedStarText(g[0], "Ivy", "Theo", false);
 ok(/^Ivy's Mercury is conjunct Theo's IC/.test(txt) && /2 stars reinforce this one connection/.test(txt) && /friendship/.test(txt), "text leads with the chart connection, then the two stars, in the Platonic lens");
 ok(/romance/.test(sharedStarText(g[0], "Ivy", "Theo", true)), "Romantic lens");
+
+// --- Count wording: three stars across two connections
+const combo = [...shared(chart({ Mercury: (pol + bet) / 2 }), chart({ Sun: 10 }, { Ascendant: 1, Midheaven: 268.7, IC: (pol + bet) / 2 + 0.05 })), ...shared(chart({ Mercury: reg + 0.4 }), chart({ Sun: 10 }, { Ascendant: 200, Midheaven: 330, IC: reg - 0.5 }))];
+ok(sharedStarCount(combo) === "Three shared stars across two chart connections" && sharedStarCount(combo.slice(1)) === "One shared star across one chart connection", `count wording: "${sharedStarCount(combo)}"`);
 
 // --- 6. Unknown birth time
 const noTime = natalStars({ name: "Rowan", date: "1992-08-09", time: null, timezone: "America/Denver", latitude: 39.74, longitude: -104.99 }, 1.5);

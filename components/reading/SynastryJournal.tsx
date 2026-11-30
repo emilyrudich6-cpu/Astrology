@@ -119,6 +119,7 @@ export default function SynastryJournal({ readingId, notes, reflection, pending,
           <p>{reflection.reflection}</p>
           <p>{reflection.observation}</p>
           <p><em>{reflection.question}</em></p>
+          <p className="doc-fine">For reflection only. Give more weight to what the person says, what they do, and what they follow through on.</p>
         </div>
       )}
     </section>
