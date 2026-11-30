@@ -1,7 +1,7 @@
 // The fixed-star catalog: one entry per star with a stable id, so alternate names resolve to the same star.
 // Positions are tropical ecliptic longitudes at J2000.0; each chart precesses them to its own birth date at a
 // standard 50.29″ a year (an approximation: no proper motion or latitude correction), so orbs are labelled approximate.
-export const STAR_CATALOG_VERSION = "vp-stars-1, J2000, precessed 50.29″ a year";
+export const STAR_CATALOG_VERSION = "vp-stars-2, J2000, precessed 50.29″ a year";
 export const PRECESSION_ARCSEC_PER_YEAR = 50.29;
 
 export interface Star { id: string; name: string; lon: number; aliases: string[]; flavour: string }
@@ -30,6 +30,7 @@ export const STARS: Star[] = [
   { id: "zosma", name: "Zosma", lon: 161.32, aliases: [], flavour: "A helper to others; strength through service" },
   { id: "denebola", name: "Denebola", lon: 171.63, aliases: [], flavour: "An independent streak; going against the crowd" },
   { id: "vindemiatrix", name: "Vindemiatrix", lon: 189.93, aliases: [], flavour: "Discerning, critical mind; prone to worry" },
+  { id: "porrima", name: "Porrima", lon: 190.14, aliases: ["Gamma Virginis", "Gamma Vir"], flavour: "Refined judgment; a calm, reflective eye for detail" },
   { id: "algorab", name: "Algorab", lon: 193.45, aliases: [], flavour: "Resourcefulness; a strong will, best used generously" },
   { id: "spica", name: "Spica", lon: 203.84, aliases: ["Alpha Virginis", "Azimech"], flavour: "Gifts, talent and protection; brilliance in the arts" },
   { id: "arcturus", name: "Arcturus", lon: 204.23, aliases: [], flavour: "Prosperity by charting your own course" },

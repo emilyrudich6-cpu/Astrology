@@ -4,7 +4,7 @@ import Module from "module";
 import { readFileSync } from "fs";
 
 type Row = Record<string, any>;
-const db: Record<string, Row[]> = { people: [], profiles: [], readings: [], chart_prefs: [], synastry_notes: [] };
+const db: Record<string, Row[]> = { people: [], profiles: [], readings: [], chart_prefs: [], synastry_notes: [], first_reveals: [] };
 function table(name: string) {
   const f: [string, any, any][] = [];
   let up: { row: Row; keys: string[] } | null = null;

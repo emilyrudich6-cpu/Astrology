@@ -41,6 +41,12 @@ export function revealBetween(me: Person, them: Person, relationship: string): R
     relationship: type, approximate: !me.birth.time || !them.birth.time };
 }
 
+/** What's stored for a saved First Connection: the result plus both chart references (the account's own "you" chart
+ *  details and the saved person's id), so it can be reopened under that comparison in My Charts. */
+export function storedReveal(r: RevealResult, myRow: Record<string, any>, themPersonId: string | null) {
+  return { ...r, refs: { you: { ...myRow }, them_person_id: themPersonId } };
+}
+
 /** A tamper-proof token holding the guest's inputs, so the same reveal can be saved after signup */
 export function saveToken(input: RevealInput) {
   const body = Buffer.from(JSON.stringify(input)).toString("base64url");

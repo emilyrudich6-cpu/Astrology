@@ -18,7 +18,17 @@ function chart(planets: Record<string, number>, angles?: Record<string, number>)
 const shared = (ca: NatalChart, cb: NatalChart) => groupShared(ca, cb, starContactsForChart(ca, SHARED_STAR_ORB, false), starContactsForChart(cb, SHARED_STAR_ORB, false));
 
 // --- Catalog: stable ids, alternate names, Deep Dive numbers unchanged
-ok(STARS.length === 41 && new Set(STARS.map(s => s.id)).size === 41, "all 41 catalog stars kept, each with its own id");
+ok(STARS.length === 42 && new Set(STARS.map(s => s.id)).size === 42, "all 42 catalog stars kept, each with its own id");
+ok(resolveStar("Gamma Virginis")?.id === "porrima" && resolveStar("Porrima")?.lon === 190.14, "Porrima is in the catalog at its J2000 longitude (190.14°), under its alias too");
+// Anonymous fixture: one person's Mercury and the other's IC, both within 1° of Porrima and Vindemiatrix
+{
+  const a = chart({ Mercury: 190.0 }), b = chart({}, { IC: 190.05, Ascendant: 10, Midheaven: 280 });
+  const g = shared(a, b);
+  ok(g.length === 1 && g[0].pointA === "Mercury" && g[0].pointB === "IC" && g[0].stars.length === 2, "two stars on one Mercury–IC pair: one chart connection with two stars");
+  ok(sharedStarCount(g) === "Two shared stars across one chart connection", `count wording: "${sharedStarCount(g)}"`);
+  const p = shared(chart({ Mercury: 190.0 }), chart({}, { IC: 191.5, Ascendant: 10, Midheaven: 280 }));
+  ok(p.length === 0, "a star more than 1° from the IC isn't shared");
+}
 ok(resolveStar("Rigil Kentaurus")?.id === "toliman" && resolveStar("alpha centauri")?.id === "toliman" && resolveStar("Toliman (Alpha Centauri)")?.id === "toliman", "alternate names resolve to one star (Toliman)");
 ok(resolveStar("Pleiades")?.id === "alcyone" && resolveStar("Rasalhague")?.id === resolveStar("Ras Alhague")?.id && resolveStar("Nope") === null, "Pleiades → Alcyone; spelling variants match; unknown names don't");
 const real = natalChart({ name: "Juniper", date: "1994-03-21", time: "06:10", timezone: "America/Los_Angeles", latitude: 45.52, longitude: -122.68 });

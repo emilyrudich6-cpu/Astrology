@@ -4,7 +4,7 @@ import { supabaseAdmin } from "./supabase";
 import { displayTitle } from "./reading-status";
 
 export type PersonKey = `person:${string}` | `friend:${string}`;
-export interface Comparison { id: string; title: string; mode: "Romantic" | "Platonic"; delivered: string; notes: number }
+export interface Comparison { id: string; title: string; mode: "Romantic" | "Platonic"; delivered: string; notes: number; href?: string }
 export interface PersonGroup { key: PersonKey; name: string; kind: "saved" | "friend"; pinned: boolean; pinnedAt: string | null; hidden: boolean; comparisons: Comparison[] }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -53,6 +53,15 @@ export async function peopleFor(userId: string, readings: { id: string; kind: st
     const g = r.friend_id ? ensure(`friend:${r.friend_id}`, friends?.find(f => f.id === r.friend_id)?.name ?? "Your friend", "friend")
       : ensure(`person:${r.person_id}`, person?.name ?? "Someone", "saved");
     g.comparisons.push({ id: r.id, title: displayTitle(r as any), mode: modeOf(r.friend_id ? r.relationship : person?.relationship ?? r.relationship), delivered: r.delivered_at!, notes: noteCount.get(r.id) ?? 0 });
+  }
+  // A saved free First Connection is a comparison under the person it was with; it reopens on its own page
+  const { data: reveals } = await db.from("first_reveals").select("result,person_id,created_at").eq("user_id", userId);
+  for (const f of reveals ?? []) {
+    const person = f.person_id ? (saved ?? []).find(p => p.id === f.person_id) : null;
+    if (!person) continue;
+    const res: any = f.result ?? {};
+    const g = ensure(`person:${person.id}`, person.name, "saved");
+    g.comparisons.push({ id: `reveal-${person.id}`, title: `${res.you ?? "You"} & ${res.them ?? person.name}`, mode: modeOf(res.relationship ?? person.relationship), delivered: f.created_at, notes: 0, href: "/reveal" });
   }
   for (const g of groups.values()) g.comparisons.sort((a, b) => b.delivered.localeCompare(a.delivered));
   return { groups: [...groups.values()], prefsAvailable: !prefsRes.error };
