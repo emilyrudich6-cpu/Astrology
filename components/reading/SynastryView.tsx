@@ -114,6 +114,13 @@ export default function SynastryView({ doc, stars }: { doc: SynastryDoc; stars?:
       </section>
 
       {/* Shared fixed stars: a star within 1° of a planet or angle in both charts, grouped by the chart connection */}
+      {/* My Charts links here, so a pair with no shared star says so instead of omitting the section */}
+      {stars && stars.groups.length === 0 && (
+        <section className="doc-section" id="syn-stars">
+          <h2>Shared fixed stars</h2>
+          <p className="doc-intro">No star in our catalog sits within 1° of a planet or angle in both charts. That&apos;s common.</p>
+        </section>
+      )}
       {stars && stars.groups.length > 0 && (
         <details className="doc-section shared-stars" id="syn-stars">
           <summary><h2>Shared fixed stars</h2> <span className="doc-sub">{sharedStarCount(stars.groups)}</span></summary>

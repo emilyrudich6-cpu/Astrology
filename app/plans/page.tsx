@@ -42,7 +42,7 @@ export default async function Plans() {
                 {/* One pricing line: what this viewer would pay, with the promo beside it only when it applies to them */}
                 <p className="plan-price">{v.free ? <><s>{o.price}</s> Free</> : o.price}{v.note && <> <mark className="marker plan-promo">{v.note}</mark></>}</p>
                 {available[o.key]
-                  ? <Link className="btn small hot-pink" href={`/login?next=${encodeURIComponent(o.path)}`}>{v.cta}</Link>
+                  ? <Link className="btn small hot-pink" href={`/login?next=${encodeURIComponent(o.path)}`}>{v.cta}{v.free && o.key === "synastry" ? " · Free" : ""}</Link>
                   : <span className="hint plan-soon">Coming soon</span>}
               </li>
             );
