@@ -88,12 +88,22 @@ export default function SynastryView({ doc }: { doc: SynastryDoc }) {
         <div className="doc-aspects">
           {c.aspects.map((a, i) => {
             const n = byId(t.aspects, a.id, i);
+            const node = (a as any).node as { conjoined: string | null } | undefined;
+            const nn = node?.conjoined ? t.nodeNotes?.find(x => x.id === a.id) : undefined;
             return (
               <div key={a.id} className="doc-aspect">
-                <span className={`doc-tag ${TAG_CLASS[n?.tag ?? ""] ?? ""}`}>{n?.tag ?? ""}</span>
+                {/* A contact with the nodal axis gets no good/bad tag */}
+                {node ? <span className="doc-tag tag-node">NODAL AXIS</span> : <span className={`doc-tag ${TAG_CLASS[n?.tag ?? ""] ?? ""}`}>{n?.tag ?? ""}</span>}
                 <div>
                   <h4>{a.aspect} <span className="doc-sub">orb {a.orb}</span></h4>
                   <Rich text={n?.text} />
+                  {nn && (
+                    <ul className="node-notes">
+                      <li><strong>{node!.conjoined === "south" ? "Familiar pattern" : "Growth theme"}:</strong> <Inline text={nn.pattern} /></li>
+                      <li><strong>Working with it:</strong> <Inline text={nn.works} /></li>
+                      <li><strong>Watch for:</strong> <Inline text={nn.hard} /></li>
+                    </ul>
+                  )}
                 </div>
               </div>
             );

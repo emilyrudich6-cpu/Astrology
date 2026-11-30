@@ -9,6 +9,7 @@ import { writeJSON, str, strArr, obj, arr } from "./ai-json";
 import { BRAND } from "./config";
 import { toneFor } from "./relationship";
 import { type NatalContext, contextLabel, CONTEXT_VERSION } from "./natal-context";
+import { nodeContactFromRow, nodeLabel, nodeFallbackText, type NodeContact } from "./nodes";
 import { rankContacts, highlights, privateFacts, checkWhy, fallbackWhy, type ContactRow, type Emphasis } from "./synastry-emphasis";
 
 /** Each side's natal context, when that person's permissions allow it (resolved on the server; null = not used) */
@@ -112,13 +113,20 @@ export function synastryCalc(me: BirthData, them: BirthData, relationship: strin
     .filter(holdsAllDay)
     .slice(0, limited ? 10 : 16);
   const aspects = kept
-    .map((x, i) => ({
-      id: `s${i + 1}`,
-      aspect: x.pa === x.pb && ["Moon", "Ascendant", "Sun", "Venus", "Mars"].includes(x.pa)
-        ? `${label(x.pa)} ${ASP[x.aspect]} ${label(x.pb)}`
-        : `${a.name}'s ${label(x.pa)} ${ASP[x.aspect]} ${b.name}'s ${label(x.pb)}`,
-      orb: fmtOrb(x.orb),
-    }));
+    .map((x, i) => {
+      // Node rows: who owns the planet and who owns the Node, with a conjunction/opposition read as one nodal-axis
+      // contact named by its conjoined end. The engine's aspect and orb are kept as they are.
+      const node: NodeContact | null = nodeContactFromRow(x);
+      return {
+        id: `s${i + 1}`,
+        aspect: node ? nodeLabel(node, a.name, b.name, label, ASP)
+          : x.pa === x.pb && ["Moon", "Ascendant", "Sun", "Venus", "Mars"].includes(x.pa)
+          ? `${label(x.pa)} ${ASP[x.aspect]} ${label(x.pb)}`
+          : `${a.name}'s ${label(x.pa)} ${ASP[x.aspect]} ${b.name}'s ${label(x.pb)}`,
+        orb: fmtOrb(x.orb),
+        ...(node ? { node } : {}),
+      };
+    });
 
   // Natal retrogrades and when they turn by progression
   const retroOf = (c: NatalChart) => progressedStations(c).filter(s => s.retrogradeAtBirth && s.turns === "direct" && ["Mercury", "Venus", "Mars", "Jupiter", "Saturn"].includes(s.planet))
@@ -237,6 +245,9 @@ const schema = obj({
   bottomLine: str("'The bottom line': one paragraph"),
   ritual: obj({ title: str("short ritual name with its date"), text: str("one paragraph tied to the earliest chosen key date") }),
 });
+// Only when the table has a contact with the nodal axis (a planet conjunct someone's North or South Node)
+const nodeField = arr({ id: str("aspect row id of a nodal-axis contact"), pattern: str("South Node: the familiar pattern it can bring into focus. North Node: the growth theme it points to. One sentence"),
+  works: str("one constructive way to work with it, one sentence"), hard: str("one possible difficulty, one sentence") }, "One entry per row in nodeRows, in the same order");
 // Only when natal context is in use: one line per highlighted contact on why it stands out for these two people
 const standoutField = arr({ id: str("highlight row id, from emphasis.highlights"), why: str("1-2 sentences: why this contact matters for these two people, using only the evidence facts given for that row") },
   "'Why these connections stand out': one entry per row in emphasis.highlights, in the same order");
@@ -246,6 +257,8 @@ export interface SynastryText {
   aInB: { id: string; meaning: string; feel: string }[]; bInA: { id: string; meaning: string; feel: string }[];
   aspects: { id: string; tag: string; text: string }[]; retroTitle: string; retroText: string;
   keyDates: { id: string; forBoth: string }[]; bottomLine: string; ritual: { title: string; text: string };
+  /** Present only when the table has nodal-axis contacts */
+  nodeNotes?: { id: string; pattern: string; works: string; hard: string }[];
   /** Present only in a report written with natal context */
   standout?: { id: string; why: string }[];
 }
@@ -263,14 +276,18 @@ export async function synastryDocReading(me: BirthData, them: BirthData, relatio
     ? " For a romantic lens, frame emphasis around attraction, emotional pace, communication and day-to-day compatibility."
     : " For a platonic lens, frame emphasis around trust, ease, how you talk and how you show up for each other.";
   const emphTask = emph ? ` Natal context is included as "emphasis": its "order" ranks the existing aspect rows by what each person's own chart points to, and "highlights" lists the rows with the verified natal facts behind them. Lead top5 with that order. In "standout", explain each highlighted row using only its evidence facts and the row's own aspect and orb; never add a position, degree, house, angle or date that isn't in the data. Treat it as possibility, not certainty.${lens}` : "";
+  const nodeRows = shown.aspects.filter(r => r.node?.conjoined).map(r => ({ id: r.id, contact: r.aspect, orb: r.orb, conjoined: r.node!.conjoined }));
+  const nodeTask = nodeRows.length ? ` Some rows are contacts with the nodal axis ("nodeRows"). Never call a North or South Node contact good or bad, lucky or karmic doom. For a South Node row, "pattern" names the familiar pattern it can bring into focus; for a North Node row, a complementary growth theme. Give one constructive way ("works") and one possible difficulty ("hard"). Say "can", never "will".` : "";
   const text = await writeJSON<SynastryText>(SYSTEM,
-    `Write the synastry reading for ${a.name} (the member) and ${b.name}. Relationship: ${relationship}. ${toneFor(relationship)} Use wording and examples that fit this relationship throughout. "aInB" rows are ${a.name}'s planets in ${b.name}'s houses ('feel' is how it feels to ${b.name}); "bInA" rows are ${b.name}'s planets in ${a.name}'s houses ('feel' is how it feels to ${a.name}). Today is ${shown.header.prepared}.${opts.privateChart ? ` Keep ${b.name}'s chart private: never state ${b.name}'s degrees, houses, birth date, birth time or birthplace. Name signs and the connections between the two charts only.` : ""}${limited ? " One birth time is unknown, so this is a shorter comparison: keep every text brief, use only the placements and rows given, and never mention a Rising sign, houses or any planet that isn't listed for that person." : ""}${emphTask}`,
+    `Write the synastry reading for ${a.name} (the member) and ${b.name}. Relationship: ${relationship}. ${toneFor(relationship)} Use wording and examples that fit this relationship throughout. "aInB" rows are ${a.name}'s planets in ${b.name}'s houses ('feel' is how it feels to ${b.name}); "bInA" rows are ${b.name}'s planets in ${a.name}'s houses ('feel' is how it feels to ${a.name}). Today is ${shown.header.prepared}.${opts.privateChart ? ` Keep ${b.name}'s chart private: never state ${b.name}'s degrees, houses, birth date, birth time or birthplace. Name signs and the connections between the two charts only.` : ""}${limited ? " One birth time is unknown, so this is a shorter comparison: keep every text brief, use only the placements and rows given, and never mention a Rising sign, houses or any planet that isn't listed for that person." : ""}${emphTask}${nodeTask}`,
     { relationship, [a.name]: brief(a), [b.name]: brief(b), aInB: shown.aInB, bInA: shown.bInA, aspectRows: shown.aspects,
-      natalRetrogrades: shown.retro, keyDateCandidates: shown.keyDates, ...(emph ? { emphasis: { order: emph.order, highlights: emph.highlights.map(h => ({ id: h.id, facts: h.evidence.map(e => e.text) })) } } : {}) },
-    emph ? { ...schema, properties: { ...schema.properties, standout: standoutField }, required: [...schema.required, "standout"] } : schema, limited ? 6000 : 9500,
+      natalRetrogrades: shown.retro, keyDateCandidates: shown.keyDates, ...(emph ? { emphasis: { order: emph.order, highlights: emph.highlights.map(h => ({ id: h.id, facts: h.evidence.map(e => e.text) })) } } : {}), ...(nodeRows.length ? { nodeRows } : {}) },
+    withFields(schema, { ...(emph ? { standout: standoutField } : {}), ...(nodeRows.length ? { nodeNotes: nodeField } : {}) }), limited ? 6000 : 9500,
     { aInB: shown.aInB?.map(r => r.id) ?? [], bInA: shown.bInA?.map(r => r.id) ?? [], aspects: shown.aspects.map(r => r.id),
       top5: (emph ? emph.order : shown.aspects.map(r => r.id)).slice(0, 5), keyDates: shown.keyDates.slice(0, 4).map(k => k.id),
-      ...(emph ? { standout: emph.highlights.map(h => h.id) } : {}) });
+      ...(emph ? { standout: emph.highlights.map(h => h.id) } : {}), ...(nodeRows.length ? { nodeNotes: nodeRows.map(r => r.id) } : {}) });
+  text.nodeNotes = nodeRows.length ? verifiedNodeNotes(shown, text.nodeNotes) : undefined;
+  if (!text.nodeNotes) delete text.nodeNotes;
   if (emph) text.standout = verifiedStandout(shown, text.standout);
   else delete text.standout;
   const doc: SynastryDoc = { v: "synastry1", calc: shown, text, ...(opts.ctxKey ? { ctxKey: opts.ctxKey } : {}) };
@@ -287,5 +304,23 @@ export function verifiedStandout(shown: Omit<ReturnType<typeof synastryCalc>, "c
     const raw: ContactRow = { id: h.id, pa: h.pa, pb: h.pb, aspect: "", orb: 0 };
     const w = written?.find(x => x.id === h.id)?.why ?? "";
     return { id: h.id, why: checkWhy(w, raw, row.orb, h.evidence) ? w : fallbackWhy(h.evidence, row.aspect) };
+  });
+}
+
+const withFields = (base: any, extra: Record<string, any>) =>
+  Object.keys(extra).length ? { ...base, properties: { ...base.properties, ...extra }, required: [...base.required, ...Object.keys(extra)] } : base;
+
+const SCORE_WORDS = /\b(good|bad|lucky|unlucky|doomed|karmic debt|toxic|fated|destined|soulmate|red flag)\b/i;
+const PLANET_PHRASE: Record<string, string> = { Sun: "identity", Moon: "feelings and comfort", Mercury: "how you talk", Venus: "affection", Mars: "drive and conflict",
+  Jupiter: "generosity", Saturn: "commitment and limits", Uranus: "freedom and change", Neptune: "ideals", Pluto: "intensity", Ascendant: "first impressions", Midheaven: "direction in life" };
+/** One note per nodal-axis row, in table order; anything that scores the contact or is missing falls back to plain wording */
+export function verifiedNodeNotes(shown: Omit<ReturnType<typeof synastryCalc>, "charts">, written: { id: string; pattern: string; works: string; hard: string }[] | undefined) {
+  const romantic = /romantic|partner|crush|ex/.test(shown.header.relationship);
+  return shown.aspects.filter(r => r.node?.conjoined).map(r => {
+    const w = written?.find(x => x.id === r.id);
+    const okText = w && [w.pattern, w.works, w.hard].every(t => t?.trim() && !SCORE_WORDS.test(t) && !/\bwill\b/i.test(t));
+    if (okText) return { id: r.id, pattern: w!.pattern, works: w!.works, hard: w!.hard };
+    const [pattern, works, hard] = nodeFallbackText(r.node!, PLANET_PHRASE[r.node!.planet] ?? r.node!.planet, romantic).split(/(?<=\.) /);
+    return { id: r.id, pattern, works, hard };
   });
 }

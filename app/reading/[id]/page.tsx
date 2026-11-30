@@ -13,6 +13,8 @@ import { compareAccess, CLOSED_REASON } from "@/lib/friendships";
 import { natalChart } from "@/lib/engine/natal";
 import RetryReading from "@/components/RetryReading";
 import RefreshContext from "@/components/reading/RefreshContext";
+import SynastryJournal from "@/components/reading/SynastryJournal";
+import { journalAccess, journalState } from "@/lib/synastry-journal";
 import { contextStatus } from "@/lib/natal-context-server";
 import { isBlank, sameReport, displayTitle } from "@/lib/reading-status";
 import { birthFromRow } from "@/lib/pipeline";
@@ -84,6 +86,9 @@ export default async function Reading({ params }: { params: Promise<{ id: string
       refresh = st.canRefresh;
     } catch { /* an unreadable doc renders as before */ }
   }
+  // Journal: only the author, checked on the server (the other person and admins never get it). Needs supabase/012.
+  const journal = r.kind === "synastry" && r.user_id === user.id && (await journalAccess(user.id, r.id)).ok
+    ? await journalState(user.id, r.id, r.body).catch(() => null) : null;
   return (
     <section className={`reading ${r.body.startsWith('{"v":') ? "" : "narrow"}`}>
       <p className="narrow no-print"><Link href="/dashboard">Back to My Charts</Link></p>
@@ -93,6 +98,7 @@ export default async function Reading({ params }: { params: Promise<{ id: string
       {body.startsWith('{"v":') ? <ReadingBody body={body}>{friendCards}{r.kind === "fullchart" && r.user_id === user.id && <AudioPreorder />}{r.kind === "synastry" && r.user_id === user.id && <PodcastSection userId={user.id} readingId={r.id} />}</ReadingBody>
         : r.kind === "natal" ? <DeepDiveView body={r.body} chart={chart}>{r.user_id === user.id && <AudioPreorder />}</DeepDiveView>
         : <article dangerouslySetInnerHTML={{ __html: md(r.body) }} />}
+      {journal?.available && <div className="narrow"><SynastryJournal readingId={r.id} notes={journal.notes} reflection={journal.reflection} pending={journal.pending} failed={journal.failed} upToDate={journal.upToDate} /></div>}
     </section>
   );
 }

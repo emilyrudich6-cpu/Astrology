@@ -1048,3 +1048,19 @@ details.dash-fold > summary { padding: 16px 0; min-height: 48px; }
 .syn-standout-list h4 { margin: 0 0 6px; }
 .syn-standout-list h4::before { content: counter(standout) ". "; color: #ff71bb; }
 .refresh-context { margin: 10px 0 18px; }
+
+/* Synastry: contacts with the nodal axis (neutral, never scored) */
+.doc-tag.tag-node { background: rgba(190, 150, 255, .18); color: #e3d2ff; }
+.node-notes { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+
+/* Synastry journal (private to the author) */
+.syn-journal { margin-top: 28px; }
+.journal-form label { display: block; margin-bottom: 6px; }
+.journal-form textarea, .journal-edit textarea { width: 100%; box-sizing: border-box; border-radius: 12px; padding: 10px 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(190,150,255,.3); color: inherit; font: inherit; }
+.journal-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
+.journal-notes { list-style: none; padding: 0; margin: 18px 0; display: grid; gap: 12px; }
+.journal-notes li { padding: 12px 14px; border-radius: 12px; background: rgba(160,110,255,.08); border: 1px solid rgba(190,150,255,.2); }
+.journal-date { margin: 0; font-size: .85em; opacity: .75; }
+.journal-body { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.journal-actions { margin: 0; display: flex; gap: 14px; }
+.journal-reflection h3 { margin-top: 0; }
