@@ -1,3 +1,4 @@
+import FixedStarsList from "./FixedStarsList";
 import ChartWheel from "@/components/ChartWheel";
 import { Rich, Inline, byId } from "./Rich";
 import type { FullChartDoc } from "@/lib/fullchart";
@@ -136,12 +137,11 @@ export default function FullChartView({ doc, children }: { doc: FullChartDoc; ch
       <Section title="Dominants, Elements & Stars">
         <div className="doc-item"><h4>Dominant planets</h4><Rich text={t.dominants} /></div>
         <div className="doc-item"><h4>Elements and modes</h4><Rich text={t.elementsText} /></div>
-        {c.stars.length > 0 && <>
-          <h4>Fixed stars on your chart</h4>
-          <Table head={["Star", "On your…", "Orb", "Traditional flavour"]} rows={c.stars.map(s => [s.star, s.on, s.orb, s.flavour])} />
-        </>}
+        {c.stars.length > 0 && <p className="hint"><a href="#dd-stars">See your fixed stars</a></p>}
         <div className="doc-item"><h4>Eclipses and the Moon around your birth</h4><Rich text={t.eclipses} /></div>
       </Section>
+
+      <FixedStarsList id="dd-stars" rows={c.stars} orbRule="within 1°30′" timeKnown={c.header?.timeKnown ?? true} />
 
       <Section title="Where You Are Now: Progressions" intro={`Secondary progressions move your chart forward one day for each year of life. They show your inner evolution. As of ${new Date(c.progAsOf.date).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })} (age ${c.progAsOf.age}):`}>
         <Table head={["Progressed point", "Position", "What it says"]} rows={c.progRows.map((p, i) => [p.point, p.position, byId(t.progNotes, p.id, i)?.says ?? ""])} />

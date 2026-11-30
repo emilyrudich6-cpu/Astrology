@@ -24,10 +24,9 @@ export default function FounderCompare({ fullCta }: { fullCta: string }) {
       setTimeout(() => document.getElementById("founder")?.scrollIntoView({ block: "start" }), 50);
     }
   }, []);
-  // "Don't know anyone?" → a separate, always-platonic flow with Emily's chart already in (no type picker)
+  // "See an example" → a separate, always-platonic flow with Emily's chart already in (no type picker)
   if (!open) return (
     <div className="founder-teaser">
-      <p className="founder-q">Don&apos;t know anyone?</p>
       <button type="button" className="linklike founder-link" onClick={() => setOpen(true)}>See an example</button>
     </div>
   );

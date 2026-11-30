@@ -20,6 +20,7 @@ export const metadata: Metadata = {
 
 // A fictional pair, clearly labeled. Their charts are calculated live; the written example below was based on these calculations.
 import { MARA, THEO, exampleDoc } from "@/lib/example-synastry";
+import { overlayFromBirths } from "@/lib/shared-stars-server";
 import SynastryView from "@/components/reading/SynastryView";
 import { after } from "next/server";
 
@@ -96,7 +97,7 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
           <p className="member-link"><Link href="/plans">Or join {TIERS.deep.label}: short Synastry (not Full Synastry) with every friend who opts in.</Link></p>
           <p className="member-small">{TIERS.deep.price.replace(" / ", "/")} · Short Synastry and Destiny Connections with friends who opt in. Cancel any time.</p>
         </div>
-        {/* Right under the main form: "Don't know anyone?" → Compare your chart with Emily (always Platonic) */}
+        {/* Right under the main form: "See an example" → Compare your chart with Emily (always Platonic) */}
         {emilyReady() && (
           <div className="founder-under" id="founder">
             <FounderCompare fullCta={free ? "Compare with someone in your life · Free" : `Compare with someone in your life · ${offer.price}`} />
@@ -124,7 +125,7 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
             ? <p className="duo-offer">Their next key date: <strong>{teaser.date}</strong>. {teaser.text} Yours shows the dates for the two of you.</p>
             : <p className="duo-offer">Their timelines line up <strong>mid-November 2026 to mid-January 2027</strong> and again in <strong>late June to July 2027</strong>. Yours shows the dates for the two of you.</p>}
           {doc ? (
-            <div className="example-report"><SynastryView doc={doc} /></div>
+            <div className="example-report"><SynastryView doc={doc} stars={overlayFromBirths(MARA, THEO, doc.calc.header.relationship, false)} /></div>
           ) : (
             <>
               <h2>Mara &amp; Theo</h2>

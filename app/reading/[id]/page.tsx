@@ -16,6 +16,9 @@ import RefreshContext from "@/components/reading/RefreshContext";
 import SynastryJournal from "@/components/reading/SynastryJournal";
 import { journalAccess, journalState } from "@/lib/synastry-journal";
 import { contextStatus } from "@/lib/natal-context-server";
+import FixedStarsList from "@/components/reading/FixedStarsList";
+import { natalStars } from "@/lib/fixed-stars";
+import { starOverlayFor } from "@/lib/shared-stars-server";
 import { isBlank, sameReport, displayTitle } from "@/lib/reading-status";
 import { birthFromRow } from "@/lib/pipeline";
 
@@ -60,9 +63,10 @@ export default async function Reading({ params }: { params: Promise<{ id: string
   if (r.user_id === user.id && !r.read_at) await db.from("readings").update({ read_at: new Date().toISOString() }).eq("id", id);
   // The Deep Dive opens with the chart and its tables, so it needs the owner's birth details
   let chart = null;
+  let natalStarList: ReturnType<typeof natalStars> | null = null;
   if (r.kind === "natal") {
     const { data: owner } = await db.from("profiles").select("*").eq("id", r.user_id).maybeSingle();
-    try { if (owner?.birth_date) chart = natalChart(birthFromRow(owner)); } catch { chart = null; }
+    try { if (owner?.birth_date) { chart = natalChart(birthFromRow(owner)); natalStarList = natalStars(birthFromRow(owner)); } } catch { chart = null; }
   }
   // Deep Dive results: "Compare with a friend", then the "Run synastry with Emily" card (not shown to Emily herself)
   let friendCards = null;
@@ -74,6 +78,7 @@ export default async function Reading({ params }: { params: Promise<{ id: string
   // opened); a revoked permission hides that part and keeps the rest of the comparison. The owner can refresh it free.
   let body: string = r.body;
   let refresh = false;
+  let starOverlay: Awaited<ReturnType<typeof starOverlayFor>> = null;
   if (r.kind === "synastry" && body.startsWith('{"v":"synastry') && r.user_id === user.id) {
     try {
       const doc = JSON.parse(body);
@@ -84,6 +89,7 @@ export default async function Reading({ params }: { params: Promise<{ id: string
         body = JSON.stringify(doc);
       }
       refresh = st.canRefresh;
+      starOverlay = await starOverlayFor(r, doc, user.id).catch(() => null);
     } catch { /* an unreadable doc renders as before */ }
   }
   // Journal: only the author, checked on the server (the other person and admins never get it). Needs supabase/012.
@@ -95,8 +101,9 @@ export default async function Reading({ params }: { params: Promise<{ id: string
       {r.kind === "fullchart" && <OpenOnHash />}
       {admin && !r.delivered_at && <div className="notice narrow">Admin preview: not delivered yet (due {new Date(r.deliver_at).toLocaleString()}).</div>}
       {refresh && <div className="narrow"><RefreshContext id={r.id} /></div>}
-      {body.startsWith('{"v":') ? <ReadingBody body={body}>{friendCards}{r.kind === "fullchart" && r.user_id === user.id && <AudioPreorder />}{r.kind === "synastry" && r.user_id === user.id && <PodcastSection userId={user.id} readingId={r.id} />}</ReadingBody>
-        : r.kind === "natal" ? <DeepDiveView body={r.body} chart={chart}>{r.user_id === user.id && <AudioPreorder />}</DeepDiveView>
+      {body.startsWith('{"v":') ? <ReadingBody body={body} stars={starOverlay}>{friendCards}{r.kind === "fullchart" && r.user_id === user.id && <AudioPreorder />}{r.kind === "synastry" && r.user_id === user.id && <PodcastSection userId={user.id} readingId={r.id} />}</ReadingBody>
+        : r.kind === "natal" ? <><DeepDiveView body={r.body} chart={chart}>{r.user_id === user.id && <AudioPreorder />}</DeepDiveView>
+          {natalStarList && <div className="narrow"><FixedStarsList rows={natalStarList.contacts.map(x => ({ star: x.star, on: x.point, orb: x.orb, flavour: x.flavour }))} orbRule={natalStarList.orbRule} timeKnown={natalStarList.timeKnown} /></div>}</>
         : <article dangerouslySetInnerHTML={{ __html: md(r.body) }} />}
       {journal?.available && <div className="narrow"><SynastryJournal readingId={r.id} notes={journal.notes} reflection={journal.reflection} pending={journal.pending} failed={journal.failed} upToDate={journal.upToDate} /></div>}
     </section>

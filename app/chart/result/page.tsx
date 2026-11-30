@@ -13,6 +13,8 @@ import ChartReveal from "@/components/ChartReveal";
 import DeepDiveTeaser from "@/components/DeepDiveTeaser";
 import { availability } from "@/lib/offers";
 import { revealInsight } from "@/lib/reveal";
+import { natalStars, NATAL_STAR_ORB } from "@/lib/fixed-stars";
+import FixedStarsList from "@/components/reading/FixedStarsList";
 
 export const metadata: Metadata = { title: "Your chart · Vertex Point", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -48,6 +50,7 @@ export default async function Result({ searchParams }: { searchParams: Promise<{
     (d.keyAspect ? `Its closest link is a ${d.keyAspect.aspect} to your ${d.keyAspect.with}, ${d.keyAspect.orb}° from exact.` : "") +
     `\n\nIn plain English: ${PLANET_TAKEAWAY[d.planet]}`;
   const sig = chartSignature(c, fc.uncertainNames);
+  const stars = natalStars(b, NATAL_STAR_ORB);
   const sigInfo = sig ? signByName(sig.sign) : null;
   const bigThreeLinks = [
     { lab: "Sun", sign: P.Sun.sign, tab: "" },
@@ -134,6 +137,12 @@ export default async function Result({ searchParams }: { searchParams: Promise<{
         <table className="data"><tbody>{c.points.filter(p => !p.name.includes("(mean)") || p.name.includes("Lilith")).map(p => (
           <tr key={p.name}><td>{p.name.replace(" (true)", "").replace(" (mean)", "")}</td><td>{p.position}{p.house ? `, ${ord(p.house)} house` : ""}</td></tr>
         ))}</tbody></table>
+      </details>
+
+      {/* Fixed stars: computed here on the server from this chart; nothing is saved */}
+      <details className="full" id="stars">
+        <summary>Fixed stars</summary>
+        <FixedStarsList id="chart-stars" headingLevel={3} rows={stars.contacts.map(x => ({ star: x.star, on: x.point, orb: x.orb, flavour: x.flavour }))} orbRule={stars.orbRule} timeKnown={stars.timeKnown} />
       </details>
 
       <section className="result-block">

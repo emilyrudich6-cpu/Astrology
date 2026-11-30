@@ -2,6 +2,8 @@ import ChartWheel from "@/components/ChartWheel";
 import { Rich, Inline, byId } from "./Rich";
 import type { SynastryDoc } from "@/lib/synastry-doc";
 import { typeLabel } from "@/lib/relationship";
+import type { StarOverlay } from "@/lib/shared-stars-server";
+import { sharedStarText } from "@/lib/fixed-stars";
 
 const TAG_CLASS: Record<string, string> = {
   SWEET: "tag-sweet", HEAT: "tag-heat", GLUE: "tag-glue", INTENSE: "tag-intense", ELECTRIC: "tag-electric", FOGGY: "tag-foggy", FRICTION: "tag-friction",
@@ -9,7 +11,7 @@ const TAG_CLASS: Record<string, string> = {
 
 const joinNames = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
-export default function SynastryView({ doc }: { doc: SynastryDoc }) {
+export default function SynastryView({ doc, stars }: { doc: SynastryDoc; stars?: StarOverlay | null }) {
   const { calc: c, text: t } = doc;
   const A = c.header.a, B = c.header.b;
   const rows: [string, keyof typeof A][] = [["Born", "born"], ["Sun", "sun"], ["Moon", "moon"], ["Rising", "rising"], ["Venus", "venus"], ["Mars", "mars"], ["Born with", "bornWith"]];
@@ -110,6 +112,24 @@ export default function SynastryView({ doc }: { doc: SynastryDoc }) {
           })}
         </div>
       </section>
+
+      {/* Shared fixed stars: a star within 1° of a planet or angle in both charts, grouped by the chart connection */}
+      {stars && stars.groups.length > 0 && (
+        <details className="doc-section shared-stars" id="syn-stars">
+          <summary><h2>Shared fixed stars <span className="doc-sub">({stars.groups.reduce((n, g) => n + g.stars.length, 0)})</span></h2></summary>
+          <p className="doc-intro">The same star within 1° of a point in each chart, each worked out for its own birth date. Orbs are approximate.</p>
+          <ul className="shared-star-list">{stars.groups.map(g => (
+            <li key={g.key}>
+              <h4>{stars.nameA}&apos;s {g.pointA === "Ascendant" ? "Rising" : g.pointA} + {stars.nameB}&apos;s {g.pointB === "Ascendant" ? "Rising" : g.pointB}
+                {g.aspect && <span className="doc-sub"> · {g.aspect.type}, orb {g.aspect.orb}</span>}</h4>
+              <p>{sharedStarText(g, stars.nameA, stars.nameB, stars.romantic)}</p>
+              <ul className="shared-star-orbs">{g.stars.map(s => (
+                <li key={s.id}><strong>{s.name}</strong>: {stars.nameA} {s.orbA} · {stars.nameB} {stars.privateB ? "within 1°" : s.orbB}</li>
+              ))}</ul>
+            </li>
+          ))}</ul>
+        </details>
+      )}
 
       {t.retroTitle && (
         <section className="doc-section">

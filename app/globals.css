@@ -1064,3 +1064,21 @@ details.dash-fold > summary { padding: 16px 0; min-height: 48px; }
 .journal-body { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .journal-actions { margin: 0; display: flex; gap: 14px; }
 .journal-reflection h3 { margin-top: 0; }
+
+/* Synastry: the example link sits right under the form, with no gap left by the removed question line */
+.founder-under { margin-top: 10px; }
+.founder-teaser { margin: 0; padding: 0; }
+.founder-teaser .founder-link { padding: 6px 0; }
+@media (max-width: 600px) { .founder-under { margin-top: 6px; } }
+
+/* Fixed stars and Shared fixed stars */
+.fixed-stars .doc-table td:nth-child(3) { white-space: nowrap; }
+.shared-stars > summary { cursor: pointer; list-style: none; }
+.shared-stars > summary::-webkit-details-marker { display: none; }
+.shared-stars > summary h2 { display: inline; }
+.shared-stars > summary::after { content: " ▾"; color: #ff71bb; }
+.shared-stars[open] > summary::after { content: " ▴"; }
+.shared-star-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 14px; }
+.shared-star-list > li { padding: 14px 16px; border-radius: 14px; background: rgba(160, 110, 255, .08); border: 1px solid rgba(190, 150, 255, .22); }
+.shared-star-list h4 { margin: 0 0 6px; }
+.shared-star-orbs { margin: 6px 0 0; padding-left: 18px; }

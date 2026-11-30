@@ -31,66 +31,24 @@ function bisect(f: (t: number) => number, a: number, b: number) {
   return (a + b) / 2;
 }
 
+import { STARS, PRECESSION_ARCSEC_PER_YEAR } from "./stars";
 // ---------------- Fixed stars ----------------
-// Tropical longitudes at J2000, precessed at 50.29″ a year.
-const STARS: { name: string; lon: number; flavour: string }[] = [
-  { name: "Alpheratz", lon: 14.30, flavour: "Independence, freedom of movement, a popular spirit" },
-  { name: "Mirach", lon: 30.40, flavour: "Charm, devotion and a talent for beauty" },
-  { name: "Hamal", lon: 37.67, flavour: "Drive and headstrong independence" },
-  { name: "Menkar", lon: 44.32, flavour: "Absorbing the moods of the collective" },
-  { name: "Algol", lon: 56.17, flavour: "Intense, primal power; strength from facing fears" },
-  { name: "Alcyone (Pleiades)", lon: 59.99, flavour: "Vision and sensitivity; seeing what others miss" },
-  { name: "Aldebaran", lon: 69.79, flavour: "Royal star: integrity and success through courage" },
-  { name: "Rigel", lon: 76.83, flavour: "Teaching, skill and rising through learning" },
-  { name: "Bellatrix", lon: 80.95, flavour: "Quick wits and a fighting spirit" },
-  { name: "Capella", lon: 81.85, flavour: "Curiosity, love of learning and new things" },
-  { name: "Polaris", lon: 88.57, flavour: "A sense of direction; the guiding light for others" },
-  { name: "Betelgeuse", lon: 88.75, flavour: "Success, honours and lasting achievement" },
-  { name: "Sirius", lon: 104.08, flavour: "Brilliance, ambition, a burning drive to shine" },
-  { name: "Canopus", lon: 104.97, flavour: "The navigator: guiding others through unknown waters" },
-  { name: "Castor", lon: 110.23, flavour: "A brilliant, versatile mind; storytelling" },
-  { name: "Pollux", lon: 113.22, flavour: "Boldness and a sharp competitive edge" },
-  { name: "Procyon", lon: 115.79, flavour: "Quick rises, quick action, seize the moment" },
-  { name: "Praesepe", lon: 127.33, flavour: "Industry and a busy, creative hive of ideas" },
-  { name: "Acubens", lon: 133.64, flavour: "Protection; a safe place for others" },
-  { name: "Alphard", lon: 147.29, flavour: "Deep emotional wisdom; strong passions" },
-  { name: "Regulus", lon: 149.83, flavour: "Royal star: fame, leadership, honours; avoid revenge" },
-  { name: "Zosma", lon: 161.32, flavour: "A helper to others; strength through service" },
-  { name: "Denebola", lon: 171.63, flavour: "An independent streak; going against the crowd" },
-  { name: "Vindemiatrix", lon: 189.93, flavour: "Discerning, critical mind; prone to worry" },
-  { name: "Algorab", lon: 193.45, flavour: "Resourcefulness; a strong will, best used generously" },
-  { name: "Spica", lon: 203.84, flavour: "Gifts, talent and protection; brilliance in the arts" },
-  { name: "Arcturus", lon: 204.23, flavour: "Prosperity by charting your own course" },
-  { name: "Zuben Elgenubi", lon: 225.08, flavour: "Social reform; fairness for the many" },
-  { name: "Zuben Eschamali", lon: 229.37, flavour: "Ambition and lucky breaks after effort" },
-  { name: "Unukalhai", lon: 232.08, flavour: "Penetrating, piercing presence" },
-  { name: "Toliman (Alpha Centauri)", lon: 239.48, flavour: "Lofty aims; strong friendships and loyalty" },
-  { name: "Antares", lon: 249.76, flavour: "Royal star: intensity, courage, all-or-nothing" },
-  { name: "Ras Alhague", lon: 262.45, flavour: "Healing and the urge to make things whole" },
-  { name: "Vega", lon: 285.32, flavour: "Charisma, artistry and magnetic appeal" },
-  { name: "Altair", lon: 301.78, flavour: "Boldness, daring and fast ambition" },
-  { name: "Deneb Algedi", lon: 323.55, flavour: "Justice and the wisdom of the elder" },
-  { name: "Fomalhaut", lon: 333.86, flavour: "Royal star: idealism, dreams and creative vision" },
-  { name: "Deneb Adige", lon: 335.33, flavour: "Intelligence and a talent for the sciences or arts" },
-  { name: "Achernar", lon: 345.31, flavour: "Success in public life; ideals made real" },
-  { name: "Markab", lon: 353.48, flavour: "Spirit and determination; going your own way" },
-  { name: "Scheat", lon: 359.37, flavour: "Independent thinking; ideas ahead of their time" },
-];
-
+// The star catalog lives in ./stars (stable ids, alternate names, catalog version). Positions are J2000 tropical
+// longitudes precessed to each birth date at 50.29″ a year, so orbs are approximate.
 export function fixedStars(c: NatalChart, orb = 1.5) {
   const years = (birthDate(c).getTime() - Date.UTC(2000, 0, 1, 12)) / (365.25 * DAY);
-  const shift = (50.29 * years) / 3600;
+  const shift = (PRECESSION_ARCSEC_PER_YEAR * years) / 3600;
   const pts = [
     ...c.planets.map(p => ({ name: p.name as string, lon: p.lon })),
     ...(c.angles ? c.angles.filter(a => a.name !== "Descendant").map(a => ({ name: a.name, lon: a.lon })) : []),
     { name: "North Node", lon: c.points[0].lon },
   ];
-  const hits: { star: string; on: string; orb: string; orbDeg: number; starPosition: string; flavour: string }[] = [];
+  const hits: { starId: string; star: string; on: string; orb: string; orbDeg: number; starPosition: string; flavour: string }[] = [];
   for (const s of STARS) {
     const lon = norm360(s.lon + shift);
     for (const p of pts) {
       const d = angDist(lon, p.lon);
-      if (d <= orb) hits.push({ star: s.name, on: p.name, orb: fmtOrb(d), orbDeg: round(d, 2), starPosition: fmtDeg(lon), flavour: s.flavour });
+      if (d <= orb) hits.push({ starId: s.id, star: s.name, on: p.name, orb: fmtOrb(d), orbDeg: round(d, 2), starPosition: fmtDeg(lon), flavour: s.flavour });
     }
   }
   return hits.sort((a, b) => a.orbDeg - b.orbDeg);
