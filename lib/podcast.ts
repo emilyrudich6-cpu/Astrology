@@ -3,7 +3,7 @@
 import { supabaseAdmin } from "./supabase";
 import { stripe, priceMatches, priceIdForLookupKey, ensureCustomer } from "./stripe";
 
-export const PODCAST = { price: "$25", lookupKey: "podcast_addon_25", spots: 15, cta: "Order my podcast · $25" };
+export const PODCAST = { price: "$25", lookupKey: "podcast_addon_25", spots: 15, cta: "Pre-order my narrated chart comparison" };
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://vertexpoint.talk";
 const smsReady = () => !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM);
 
