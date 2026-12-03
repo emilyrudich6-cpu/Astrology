@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { BRAND, TIERS, MONTHLY_TERMS } from "@/lib/config";
 import { ONE_TIME_OFFERS, MONTHLY, availability, viewerPrice } from "@/lib/offers";
 import { currentUser } from "@/lib/supabase";
+import { PODCAST_COPY, podcastReady } from "@/lib/podcast";
 
 export const metadata: Metadata = { title: "Charts & Plans" };
 // Prices depend on who's looking (a signed-in account sees Free only while it can still claim it), so this is per request
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Plans() {
   const user = await currentUser().catch(() => null);
-  const [available, synastry, deepdive] = await Promise.all([availability(), viewerPrice("synastry", user?.id), viewerPrice("deepdive", user?.id)]);
+  const [available, synastry, deepdive, podcastOn] = await Promise.all([availability(), viewerPrice("synastry", user?.id), viewerPrice("deepdive", user?.id), podcastReady().catch(() => false)]);
   const view = { synastry, deepdive } as const;
 
   return (
@@ -47,6 +48,14 @@ export default async function Plans() {
               </li>
             );
           })}
+          {podcastOn && (
+            <li>
+              <div className="plan-main">
+                <p className="plan-blurb">{PODCAST_COPY}</p>
+              </div>
+              <Link className="btn small hot-pink" href={`/login?next=${encodeURIComponent("/dashboard")}`}>Pick a Synastry chart</Link>
+            </li>
+          )}
         </ul>
       </div>
       <div className="plan-card plan-monthly">

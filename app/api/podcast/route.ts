@@ -6,7 +6,7 @@ import { startPodcastCheckout } from "@/lib/podcast";
 export async function POST(req: Request) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
-  const { readingId, phone, consent } = await req.json().catch(() => ({}));
-  const r = await startPodcastCheckout(user, String(readingId ?? ""), String(phone ?? ""), consent === true);
+  const { readingId } = await req.json().catch(() => ({}));
+  const r = await startPodcastCheckout(user, String(readingId ?? ""));
   return "url" in r ? NextResponse.json({ url: r.url }) : NextResponse.json({ error: r.error }, { status: r.status });
 }
