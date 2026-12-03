@@ -24,7 +24,7 @@ export const offer = (k: OfferKey) => OFFERS.find(o => o.key === k)!;
 
 /** The promo line shown beside an offer's regular price, using the same cutoff checkout uses (null when none) */
 export function promoNote(k: OfferKey, now = new Date()): string | null {
-  if (k === "deepdive" && freeDeepDiveLive(now)) return `Free through ${BLACK_FRIDAY.endsLabel}`;
+  if (k === "deepdive" && freeDeepDiveLive(now)) return "Free · one per account";
   if (k === "synastry" && blackFridayLive(now)) return `Your first Full Synastry chart is free through ${BLACK_FRIDAY.endsLabel}`;
   return null;
 }
@@ -45,8 +45,8 @@ export async function viewerPrice(k: "synastry" | "deepdive", userId: string | n
   // Signed out during the campaign the Deep Dive is still claimable once they have an account, so it reads as a claim
   const cta = k === "deepdive" && (free || (!userId && live)) ? LAUNCH_DEEPDIVE.cta : o.cta;
   const note = !live ? null
-    : !userId ? (k === "synastry" ? `First Full Synastry free through ${BLACK_FRIDAY.endsLabel} · account required` : `Free through ${BLACK_FRIDAY.endsLabel} · account required`)
-    : free ? (k === "synastry" ? `Your first Full Synastry is free through ${BLACK_FRIDAY.endsLabel} · one per account` : `Free through ${BLACK_FRIDAY.endsLabel} · one per account`)
+    : !userId ? (k === "synastry" ? `First Full Synastry free through ${BLACK_FRIDAY.endsLabel} · account required` : "Free · account required")
+    : free ? (k === "synastry" ? `Your first Full Synastry is free through ${BLACK_FRIDAY.endsLabel} · one per account` : "Free · one per account")
     : null; // already claimed: regular price, no promo line
   const priceLine = free ? "Free" : o.price;
   return { free, priceLine, note, cta, label: `${cta} · ${priceLine}` };
