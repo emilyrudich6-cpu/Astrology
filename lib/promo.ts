@@ -46,10 +46,9 @@ export async function claimFreeSynastry(userId: string, target: SynastryTarget, 
   return r.id;
 }
 
-// Free Deep Dive: one free Natal Chart Deep Dive per signed-in account, through the same Cyber Monday cutoff as
-// the synastry offer (so the homepage, Charts & Plans and checkout all switch back to the regular price together).
-// PROMO_FREE_DEEPDIVE=off ends it early.
-export const freeDeepDiveLive = (now = new Date()) => process.env.PROMO_FREE_DEEPDIVE !== "off" && blackFridayLive(now);
+// Free Deep Dive: one free Natal Chart Deep Dive per signed-in account, always on (no end date).
+// PROMO_FREE_DEEPDIVE=off turns it off (the regular $27 price then returns everywhere).
+export const freeDeepDiveLive = (_now = new Date()) => process.env.PROMO_FREE_DEEPDIVE !== "off";
 export const LAUNCH_DEEPDIVE = {
   get on() { return freeDeepDiveLive(); }, // read at request time, never cached at startup
   product: "launch_free_deepdive", // recorded in purchases; kept apart from "deepdive" so paid sales stay separate

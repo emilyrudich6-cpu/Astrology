@@ -48,7 +48,7 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
       <StripePreconnect />
       <h1 style={{ fontSize: "var(--step-3)" }}>{o.label}</h1>
       <OfferSummary offer={free ? { ...o, priceLine: "Free" } : o} step={withEmily ? `${EMILY_NAME}'s chart is already in, so it's written for you right away${free ? ". No card needed." : " after you pay securely with Stripe."}` : freeDD ? "It's written for you right away from your saved birth details. No card needed." : free ? "Add their birth details and it's written for you right away. No card needed." : product === "synastry" ? "Add their birth details, then pay securely with Stripe." : "Pay securely with Stripe, and it's written for you right away."} />
-      {freeDD && <div className="notice" role="status"><strong>Cyber Monday:</strong> your Natal Chart Deep Dive is free (usually {o.price}). One per account, through {BLACK_FRIDAY.endsLabel}. No card needed.</div>}
+      {freeDD && <div className="notice" role="status"><strong>Free:</strong> your Natal Chart Deep Dive is free (usually {o.price}). One per account. No card needed.</div>}
       {free && !freeDD && <div className="notice" role="status"><strong>Cyber Monday:</strong> your first Full Synastry is free (usually {o.price}). One per account, through {BLACK_FRIDAY.endsLabel}. No card needed.</div>}
       {/* A Deep Dive is always written for the signed-in account's own chart; it can't be bound to someone else's */}
       {product === "deepdive" && <p className="hint">For {profile.name || "you"}, from your own saved birth details.</p>}
