@@ -20,6 +20,7 @@ export default async function PodcastSection({ userId, readingId }: { userId: st
       <p>Get a personalized, podcast-style explanation of your chart. We&apos;ll text you when it&apos;s ready.</p>
       <p className="podcast-spots">{spotsLabel(left)}</p>
       {left > 0 && !order && <PodcastOrder readingId={readingId} cta={PODCAST.cta} />}
+      {left > 0 && !order && <p className="hint">Emily explains your chart comparison in her own voice. Delivered within 7 days.</p>}
       {order?.status === "reserved" && <p className="hint">Your checkout is open. If you left it, it frees up again in about half an hour.</p>}
     </section>
   );
