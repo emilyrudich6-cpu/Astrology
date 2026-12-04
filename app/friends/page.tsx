@@ -3,8 +3,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { currentUser, supabaseAdmin } from "@/lib/supabase";
 import { birthFromRow } from "@/lib/pipeline";
-import { listFriends, getInviteCode, friendInviteLink, isSubscriber, pairTodayAllowed } from "@/lib/friendships";
-import { northNodeCards } from "@/lib/north-node";
+import { listFriends, getInviteCode, friendInviteLink, isSubscriber, pairTodayAllowed, compareAccess } from "@/lib/friendships";
+import { fateBoard, type FateBoard, type FateEntry } from "@/lib/fate-board";
 import { FEATURES } from "@/lib/features";
 import { TIERS, Tier, ONE_TIME } from "@/lib/config";
 import { bigThree, SAVED_FRIENDS_MAX } from "@/lib/friends";
@@ -32,12 +32,14 @@ export default async function Friends() {
   const synView = await viewerPrice("synastry", user.id); // the same Free-or-price rule checkout uses
   const [code, friends] = await Promise.all([getInviteCode(user.id), listFriends(user.id)]);
 
-  // North Node Connections: friends who allow comparison, ranked by contacts to MY North Node
+  // Fate Markers (members): friends who share their chart, ranked against MY North Node, South Node and Vertex.
+  // The sharing check (friendship, their permission, both charts) runs again here on every page view.
   const comparable = friends.filter(f => f.theyAllowCompare && f.hasChart);
-  let nodeCards: ReturnType<typeof northNodeCards> = [];
-  if (member && comparable.length) {
-    const { data: rows } = await db.from("profiles").select("*").in("id", comparable.map(f => f.id));
-    nodeCards = northNodeCards(birthFromRow(profile), (rows ?? []).filter(r => r.birth_date).map(r => ({ id: r.id, name: comparable.find(f => f.id === r.id)!.name, birth: birthFromRow(r) })));
+  let board: FateBoard | null = null;
+  if (member) {
+    const checked = await Promise.all(comparable.map(async f => ({ f, access: await compareAccess(user.id, f.id) })));
+    const shared = checked.flatMap(({ f, access }) => (access.ok ? [{ id: f.id, name: f.name, person: { name: f.name, birth: birthFromRow(access.friend) } }] : []));
+    board = fateBoard({ name: profile.name || "You", birth: birthFromRow(profile) }, shared);
   }
 
   // Later release: "You two today" for friends who both share Today and both allow comparison
@@ -85,29 +87,18 @@ export default async function Friends() {
         </section>
       )}
 
-      {member && (
-        <section className="narrow nn-section" style={{ maxWidth: 620 }} aria-labelledby="nn-h">
-          <p className="friends-kicker">✦ North Node Connections</p>
-          <h2 id="nn-h">Who brings you closer to your destiny?</h2>
-          {nodeCards.length === 0 ? (
-            <p className="nn-empty">No connections to show yet. When friends allow chart comparison, the ones whose planets touch your North Node appear here, strongest first.</p>
-          ) : (
-            <ol className="nn-list">
-              {nodeCards.map((c, i) => (
-                <li key={c.friendId}>
-                  <Link className="nn-card" href={`/friends/${c.friendId}`}>
-                    <span className="nn-rank" aria-hidden="true">{i + 1}</span>
-                    <span className="nn-body">
-                      <span className="nn-title"><strong>{c.name}:</strong> {c.title.replace(/^The /, "the ")}</span>
-                      <span className="nn-line">{c.sentence}</span>
-                    </span>
-                    <span className="nn-go" aria-hidden="true">✦</span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          )}
-          <p className="hint"><em>For entertainment and self-reflection.</em></p>
+      {member && board && (
+        <section className="narrow nn-section" style={{ maxWidth: 620 }} aria-labelledby="fate-h">
+          <p className="friends-kicker">✦ Fate Markers</p>
+          <h2 id="fate-h">Which friends&apos; charts connect to your North Node, South Node and Vertex?</h2>
+          <p className="hint">Each friend is scored out of 10 on their closest contact with each point, within 2°. The point and the orb behind the score are shown. Only friends who share their chart right now appear.</p>
+          <FateList title="Your North Node" entries={board.north} />
+          <FateList title="Your South Node" entries={board.south} />
+          {board.vertexNeedsTime
+            ? <p className="hint"><strong>Your Vertex:</strong> add your birth time to your profile to see this ranking. Without it, the Vertex isn&apos;t calculated.</p>
+            : <FateList title="Your Vertex" entries={board.vertex} />}
+          {board.withoutContact.length > 0 && <p className="hint">No close contact on your markers yet: {board.withoutContact.join(", ")}.</p>}
+          <p className="hint"><em>Running a comparison doesn&apos;t notify them. For entertainment and self-reflection.</em></p>
         </section>
       )}
 
@@ -138,19 +129,43 @@ export default async function Friends() {
             )}
           </div>
         ))}
-        {!member && <p className="hint">With {TIERS.deep.label} ({TIERS.deep.price.replace(" / ", "/")}): short Synastry, Destiny Connections and Friend Weather with every friend who opts in. Friends only need a free account. Cancel any time. {ONE_TIME.synastry.label} is a separate one-time purchase: {synView.free ? <>free for your account right now ({synView.note})</> : <>{ONE_TIME.synastry.price} per pair</>}.</p>}
+        {!member && <p className="hint">With {TIERS.deep.label} ({TIERS.deep.price.replace(" / ", "/")}): chart comparisons, Fate Markers and Friend Weather with every friend who shares theirs. Adding and saving friends is free. Cancel any time.</p>}
       </section>
 
       <section className="narrow" id="saved" aria-labelledby="saved-heading" style={{ maxWidth: 620 }}>
         <div className="panel saved-charts">
           <h3 id="saved-heading">Saved charts</h3>
-          <p className="hint">Charts you&apos;ve typed in yourself, for people who aren&apos;t on Vertex Point. {ONE_TIME.synastry.label}: <Link href="/synastry">see an example</Link>.</p>
+          <p className="hint">Charts you&apos;ve typed in yourself, for people who aren&apos;t on Vertex Point. Free Chart Comparison: <Link href="/synastry">see an example</Link>.</p>
           <SavedFriends friends={saved} me={bigThree(birthFromRow(profile))} myName={profile.name || "You"} max={SAVED_FRIENDS_MAX}
             price={synView.free ? "Free" : compat?.price ?? ONE_TIME.synastry.price}
             plan={perks.compatPerMonth > 0 ? { perMonth: perks.compatPerMonth, remaining: Math.max(0, perks.compatPerMonth - used), extraPrice: ONE_TIME.extra.price, renews } : null} />
         </div>
       </section>
       <p className="narrow hint" style={{ textAlign: "center", paddingBottom: 60 }}><em>For entertainment and self-reflection.</em></p>
+    </div>
+  );
+}
+
+/** One Fate Markers ranking: the closest friends first, five at most, each with the point and orb behind the score */
+function FateList({ title, entries }: { title: string; entries: FateEntry[] }) {
+  if (!entries.length) return <div className="fate-list"><h3 className="sub-h">{title}</h3><p className="hint">No friend&apos;s chart is within 2° of it yet.</p></div>;
+  return (
+    <div className="fate-list">
+      <h3 className="sub-h">{title}</h3>
+      <ol className="nn-list">
+        {entries.slice(0, 5).map((e, i) => (
+          <li key={`${e.friendId}-${e.marker}`}>
+            <Link className="nn-card" href={`/friends/${e.friendId}`}>
+              <span className="nn-rank" aria-hidden="true">{i + 1}</span>
+              <span className="nn-body">
+                <span className="nn-title"><strong>{e.friendName}</strong> · {e.score}/10</span>
+                <span className="nn-line">Their {e.point} sits on your {e.marker}, orb {e.orbText}{e.mutual ? " · mutual" : ""}{e.approximate ? " · approximate, a birth time is missing" : ""}</span>
+              </span>
+              <span className="nn-go" aria-hidden="true">✦</span>
+            </Link>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

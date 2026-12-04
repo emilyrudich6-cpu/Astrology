@@ -174,7 +174,7 @@ export default async function Result({ searchParams }: { searchParams: Promise<{
 
       <section className="result-block no-print">
         <p className="kicker-italic">And what are those stars saying right now?</p>
-        <Link className="link-arrow" href="/plans">See plans for Upcoming Transits →</Link>
+        <Link className="link-arrow" href="/plans">See Charts &amp; Plans →</Link>
       </section>
 
       <section className="result-block no-print">

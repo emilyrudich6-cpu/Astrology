@@ -94,7 +94,7 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
           <p className="hint">Free: one real connection between two charts, with the aspect and exact orb. No account needed to see it.</p>
           {/* One upgrade button and one offer line, drawn by the form itself so it never repeats under a result */}
           <FirstConnection signedIn={signedIn} fullCta={ctaLabel} fullHref={`/login?next=${encodeURIComponent("/buy/synastry")}`} offerNote={offerNote} />
-          <p className="member-link"><Link href="/plans">Or join {TIERS.deep.label}: short Synastry (not Full Synastry) with every friend who opts in.</Link></p>
+          <p className="member-link"><Link href="/plans">Or join {TIERS.deep.label}: chart comparisons and Fate Markers with every friend who shares theirs.</Link></p>
           <p className="member-small">{TIERS.deep.price.replace(" / ", "/")} · Short Synastry and Destiny Connections with friends who opt in. Cancel any time.</p>
         </div>
         {/* Right under the main form: "See an example" → Compare your chart with Emily (always Platonic) */}

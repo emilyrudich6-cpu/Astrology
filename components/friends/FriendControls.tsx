@@ -69,7 +69,7 @@ export function RemoveFriend({ friendId, name }: { friendId: string; name: strin
   );
 }
 
-/** Full Synastry with a friend: the relationship question, then checkout ($8.99, one time per pair) */
+/** Chart comparison with a friend (members): the relationship question, then it opens. Nothing is charged. */
 export function FriendFullSynastry({ friendId, label }: { friendId: string; label: string }) {
   const [who, setWho] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -84,8 +84,8 @@ export function FriendFullSynastry({ friendId, label }: { friendId: string; labe
         const r = await fetch("/api/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ product: "synastry", friend_account_id: friendId, relationship: who }) }).catch(() => null);
         const j = r ? await r.json().catch(() => ({})) : {};
         if (j.url) { location.href = j.url; return; }
-        setBusy(false); setErr(j.error ?? "Checkout didn't open. Try again.");
-      }}>{busy ? (label.endsWith("Free") ? "Starting your chart…" : "Opening secure checkout…") : label}</button>
+        setBusy(false); setErr(j.error ?? "Couldn't start it. Try again.");
+      }}>{busy ? "Starting…" : label}</button>
     </div>
   );
 }

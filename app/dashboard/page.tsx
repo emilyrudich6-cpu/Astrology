@@ -5,7 +5,6 @@ import AskQuestion from "@/components/AskQuestion";
 import { bigThree } from "@/lib/friends";
 import PushButton from "@/components/PushButton";
 import { CheckoutButton, ManageBillingButton, BuyButton } from "@/components/BillingButtons";
-import BuyCompatibility from "@/components/BuyCompatibility";
 import { planUsedThisMonth, allowanceStart } from "@/lib/quota";
 import { monthThemes } from "@/lib/month-ahead";
 import { memberPerks } from "@/lib/plans";
@@ -135,7 +134,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           <div className="notice" role="status">
             {boughtRow?.delivered_at ? <>Your {boughtName} is ready. <Link href={`/reading/${boughtRow.id}`}>Open {boughtRow.title ?? "it"}</Link></>
               : boughtState === "failed" || boughtState === "stalled" ? <>{boughtFree ? "Your free" : "Payment received, but your"} {boughtName} hit a problem while being written. Use Try again below: {boughtFree ? "it's still free." : "you won't be charged again."}</>
-              : boughtRow ? <>{boughtBF ? "Happy Black Friday! Your free" : boughtLaunch ? "Your free" : "Payment received. Your"} {boughtName}{whoOf(boughtRow.person_id) ? ` for you and ${whoOf(boughtRow.person_id)}` : ""} is being written now.</>
+              : boughtRow ? <>{boughtBF || boughtLaunch ? "Your free" : "Payment received. Your"} {boughtName}{whoOf(boughtRow.person_id) ? ` for you and ${whoOf(boughtRow.person_id)}` : ""} is being written now.</>
               : session_id ? <>We're confirming your payment with Stripe, and your {boughtName} will start as soon as it's confirmed. If nothing changes within a minute, check that you're signed in with the email you paid with. This account is {user.email}.</>
               : <>We couldn't find a {boughtName} purchase on this account ({user.email}). If you paid while signed in with a different email, sign out and sign in with that one: your reading is tied to that account.</>}
           </div>
@@ -194,21 +193,20 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         )}
 
         <section className="panel" id="friends" style={{ marginTop: 32 }}>
-          <h3>{ONE_TIME.synastry.label}</h3>
+          <h3>Free Chart Comparison</h3>
           <p className="hint">{ONE_TIME.synastry.blurb} <Link href="/synastry?example=1#example">See an example</Link></p>
-          {perks.compatPerMonth === 0 && compat && can.synastry && <>{synView.note && <p className="hint"><mark className="marker">{synView.note}</mark></p>}<BuyCompatibility price={synView.priceLine} /></>}
-          {/* Friends (invites, permissions, friend synastry, North Node Connections and saved charts) live in one place */}
+          {synView.note && <p className="hint"><mark className="marker">{synView.note}</mark></p>}
+          {/* Friends (invites, permissions, chart comparisons and saved charts) live in one place */}
           <p><Link className="btn" href="/friends">Open Friends</Link></p>
-          <p className="hint">Invite friends, choose who can compare charts with you{friends.length ? `, and see your ${friends.length} saved chart${friends.length === 1 ? "" : "s"}` : ""}. {TIERS.deep.label} adds short Synastry and Destiny Connections with friends who opt in. {ONE_TIME.synastry.label} is always a separate one-time purchase.</p>
+          <p className="hint">Invite friends, choose who can compare charts with you{friends.length ? `, and see your ${friends.length} saved chart${friends.length === 1 ? "" : "s"}` : ""}. {TIERS.deep.label} adds chart comparisons and Fate Markers with the friends who share their charts.</p>
         </section>
 
         {!hasDeepDive && (
           <section className="panel">
-            <h3>{ONE_TIME.deepdive.label}</h3>
+            <h3>Free Deep Dive</h3>
             <p className="hint">{ONE_TIME.deepdive.blurb}</p>
-            {can.deepdive
-              ? <BuyButton product="deepdive" label={freeDD ? `${LAUNCH_DEEPDIVE.cta} · Free` : `${ONE_TIME.deepdive.cta} · ${ONE_TIME.deepdive.price}`} />
-              : <p className="hint">Coming soon.</p>}
+            {freeDD ? <BuyButton product="deepdive" label={`${LAUNCH_DEEPDIVE.cta} · Free`} />
+              : <p className="hint">Your free Deep Dive is already used. It&apos;s in My Charts when it&apos;s written.</p>}
           </section>
         )}
         {growth && myDeepDive && (
@@ -217,18 +215,15 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <h3>Where you may be growing: {growth.area}</h3>
             <p>{growth.takeaway}</p>
             {/* Straight to the Deep Dive's timeline, opened; ?open= survives a sign-in round trip */}
-            <p><Link href={`/reading/${myDeepDive.id}?open=dd-timeline#dd-timeline`}>Learn more in your Deep Dive</Link>{latestTransits && <> · <Link href={`/reading/${latestTransits.id}`}>Open my {ONE_TIME.yearahead.label}</Link></>}</p>
+            <p><Link href={`/reading/${myDeepDive.id}?open=dd-timeline#dd-timeline`}>Learn more in your Deep Dive</Link></p>
           </section>
         )}
-        {ONE_TIME.yearahead.enabled && (
+        {/* Upcoming Transits is retired as a sale: existing orders still open here, and new personal transits come with membership */}
+        {hasTransits && (
           <details className="transit-drop" id="transits">
             <summary>{ONE_TIME.yearahead.label}</summary>
             <p className="hint">{ONE_TIME.yearahead.blurb}</p>
-            {hasTransits
-              ? latestTransits ? <p><Link className="btn small" href={`/reading/${latestTransits.id}`}>Open my {ONE_TIME.yearahead.label}</Link></p> : <p className="hint">Yours is being written. It appears in My Charts when it&apos;s ready.</p>
-              : can.yearahead
-                ? <BuyButton product="yearahead" label={`${ONE_TIME.yearahead.cta} · ${ONE_TIME.yearahead.price}`} />
-                : <p className="hint">Coming soon.</p>}
+            {latestTransits ? <p><Link className="btn small" href={`/reading/${latestTransits.id}`}>Open my {ONE_TIME.yearahead.label}</Link></p> : <p className="hint">Yours is being written. It appears in My Charts when it&apos;s ready.</p>}
           </details>
         )}
         {isAdmin(user.email) && !hasDeepDive && (

@@ -43,11 +43,11 @@ export const TIERS: Record<Tier, {
     // One verified list, shown on Plans, My Charts and Friends (and to be copied into the Stripe product description).
     // Each line matches a working member check: Month Ahead (dashboard + Today, any paid tier), the monthly saved forecast
     // (scheduleTimelines, monthlyTimeline), Friend Weather / short Synastry / Destiny Connections (friends/[id], isSubscriber).
-    blurb: "Month Ahead, Friend Weather, and short Synastry and Destiny Connections with every friend who opts in. Full Synastry and the Deep Dive stay separate one-time purchases.",
-    perks: ["Month Ahead: the broader themes active in your chart, plus a saved Month Ahead forecast in My Charts each month",
-      "Today, connected to your Month Ahead (Today itself is free with any account)",
-      "Short Synastry with every friend who opts in: where you click and where you clash",
-      "Destiny Connections: North Node, South Node and Vertex contacts with each opted-in friend",
+    blurb: "Personal transits, Fate Markers for your North Node, South Node and Vertex, and chart comparisons with every friend who shares theirs. The Free Deep Dive and Free Chart Comparison stay free with any account.",
+    perks: ["Personal transits: your monthly transit peak dates, saved in My Charts each month",
+      "Month Ahead and Today: the themes active in your chart this month",
+      "Fate Markers: which friends' charts most closely connect to your North Node, South Node and Vertex, scored out of 10",
+      "Chart comparisons with every friend who shares theirs, without entering their birth details again",
       "Friend Weather: a snapshot of the day for each friend who shares theirs"],
     monthlyTimeline: true, questionsPerMonth: 0, savedPeople: 30, compatPerMonth: 0, fullChart: false, // Full Synastry and the Deep Dive are their own purchases
     stripeLookupKey: "deep_monthly", // $9.99/month for new members
@@ -61,8 +61,9 @@ export const TIERS: Record<Tier, {
  *  ends the plan at the end of the paid period (the webhook keeps the tier while the subscription is still active). */
 export const MONTHLY_TERMS = "$9.99/month, renews each month until you cancel. Cancel any time from My Charts; member features stay on until the end of the month you've paid for.";
 
-/** One-time purchases for anyone signed in, subscribed or not. They arrive right away (about 2 minutes).
- *  Set enabled: false to hide one. */
+/** One-time products. Only the Free Deep Dive and Free Chart Comparison are offered now, and those are claimed in
+ *  lib/promo.ts, not bought. Every other entry here is RETIRED: enabled: false means no new sale, but existing orders
+ *  are still fulfilled by the Stripe webhook and their readings stay in My Charts. */
 export type OneTimeKey = "question" | "synastry" | "yearahead" | "extra" | "deepdive" | "audio";
 export const ONE_TIME: Record<OneTimeKey, {
   enabled: boolean; label: string; price: string; blurb: string; stripeLookupKey: string;
@@ -72,19 +73,19 @@ export const ONE_TIME: Record<OneTimeKey, {
   bonusTimelineDays?: number; // free timeline included with the purchase
 }> = {
   synastry: {
-    enabled: true, label: "Full Synastry", price: "$8.99", cta: "Get the Full Tea",
+    enabled: false, label: "Full Synastry", price: "$8.99", cta: "Get the Full Tea", // retired: the Free Chart Comparison replaces it
     blurb: "One time per pair, saved for good. Both chart perspectives, the easy dynamics, the friction points, your strongest contacts and, when both birth times are known, the house overlays.",
     stripeLookupKey: "synastry_full_899", // $8.99 for everyone (earlier prices: "compat_v2" $19, "compat_regular" $11.11)
   },
   question: { enabled: false, label: "Single question", price: "$9", blurb: "Pick one question from the menu and get your answer in minutes.", stripeLookupKey: "one_question" },
-  extra: { enabled: true, membersOnly: true, // only members on the original $18 plan (see lib/plans.ts)
+  extra: { enabled: false, membersOnly: true, // retired. Was: only members on the original $18 plan (see lib/plans.ts)
      label: "Extra synastry reading", price: "$3.99", blurb: "One more synastry reading this month, beyond the 2 in your plan.", stripeLookupKey: "compat_extra" },
   // Sold as "Upcoming Transits", in a small dropdown under the Deep Dive
-  yearahead: { enabled: true, label: "Upcoming Transits (next 12 months)", price: "$7.77", cta: "Explore your transits", blurb: "Your next 12 months, one time: every major transit peak date, grouped into themes and windows. Separate from Monthly and from the two-year timeline inside the Deep Dive.", stripeLookupKey: "yearahead_v2" },
+  yearahead: { enabled: false, label: "Upcoming Transits (next 12 months)", price: "$7.77", cta: "Explore your transits", blurb: "Your next 12 months, one time: every major transit peak date, grouped into themes and windows. Separate from Monthly and from the two-year timeline inside the Deep Dive.", stripeLookupKey: "yearahead_v2" },
   // The long personalized report (angles, planets, aspects, houses, timeline). Stored as a "fullchart" reading.
-  deepdive: { enabled: true, label: "Natal Chart Deep Dive", price: "$27", cta: "Get my deep dive", blurb: "Your long personal report: the angles, every planet and house, the aspects between them, and a timeline of exact dates.", stripeLookupKey: "natal_deepdive" },
+  deepdive: { enabled: false, label: "Natal Chart Deep Dive", price: "$27", cta: "Get my deep dive", blurb: "Your long personal report: the angles, every planet and house, the aspects between them, and a timeline of exact dates.", stripeLookupKey: "natal_deepdive" },
   // Published only when FEATURE_AUDIO_PREORDER is on, AUDIO_DELIVERY_NOTE says when and how it's delivered, and the Stripe price exists
-  audio: { enabled: process.env.FEATURE_AUDIO_PREORDER === "on" && !!process.env.AUDIO_DELIVERY_NOTE, label: "Your Personal Chart Podcast", price: "$29", cta: "Preorder your Personal Chart Podcast", blurb: "An optional one-time extra: a podcast episode about your own chart, explaining what all of this means for you personally.", stripeLookupKey: "audio_preorder" },
+  audio: { enabled: false, label: "Your Personal Chart Podcast", price: "$29", cta: "Preorder your Personal Chart Podcast", blurb: "An optional one-time extra: a podcast episode about your own chart, explaining what all of this means for you personally.", stripeLookupKey: "audio_preorder" },
 };
 
 /** When and how a pre-ordered audio reading is delivered, shown to the buyer before and after paying */

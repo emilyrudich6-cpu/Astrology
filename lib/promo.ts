@@ -12,12 +12,16 @@ export const BLACK_FRIDAY = {
 // PROMO_BLACK_FRIDAY=off turns the offer off (used on the stripe-test preview so test payments reach Stripe)
 export const blackFridayLive = (now = new Date()) => process.env.PROMO_BLACK_FRIDAY !== "off" && now >= BLACK_FRIDAY.start && now < BLACK_FRIDAY.end;
 
+// Free Chart Comparison: one free Full Synastry per account, always on (no end date). It keeps the Black Friday claim
+// key, so accounts that already used theirs stay marked. PROMO_FREE_SYNASTRY=off turns it off.
+export const freeSynastryLive = () => process.env.PROMO_FREE_SYNASTRY !== "off";
+
 /** The purchase key that makes the offer once per account: purchases.stripe_session_id is unique */
 const claimKey = (userId: string) => `promo:${BLACK_FRIDAY.product}:${userId}`;
 
 /** True while the offer is on and this account hasn't used its free reading */
 export async function freeSynastryAvailable(userId: string | null | undefined): Promise<boolean> {
-  if (!userId || !blackFridayLive()) return false;
+  if (!userId || !freeSynastryLive()) return false;
   const { data } = await supabaseAdmin().from("purchases").select("id").eq("stripe_session_id", claimKey(userId)).maybeSingle();
   return !data;
 }
@@ -26,7 +30,7 @@ export async function freeSynastryAvailable(userId: string | null | undefined): 
  *  has already used it (or the offer is over), so the caller can carry on to normal checkout. */
 export type SynastryTarget = string | { friendId: string; relationship: string; title: string };
 export async function claimFreeSynastry(userId: string, target: SynastryTarget, chartKey?: string): Promise<string | null> {
-  if (!blackFridayLive()) return null;
+  if (!freeSynastryLive()) return null;
   const db = supabaseAdmin();
   const key = claimKey(userId);
   // The unique key means two clicks at once can't both get a free reading

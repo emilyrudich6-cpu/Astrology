@@ -107,18 +107,19 @@ export default async function FriendPage({ params, searchParams }: { params: Pro
           </div>
 
           <div className="full-upgrade">
-            <h2 className="sub-h">Full Synastry</h2>
+            <h2 className="sub-h">Chart comparison</h2>
             {(readings ?? []).length > 0 ? (
               <ul className="friend-readings">{readings!.map(r => (
-                <li key={r.id}>{r.delivered_at ? <Link href={`/reading/${r.id}`}>Open your Full Synastry {REL[r.relationship ?? ""] ?? ""} →</Link>
-                  : <span>Your Full Synastry is being written{r.id === started ? " now" : ""}…</span>}</li>
+                <li key={r.id}>{r.delivered_at ? <Link href={`/reading/${r.id}`}>Open your chart comparison {REL[r.relationship ?? ""] ?? ""} →</Link>
+                  : <span>Your chart comparison is being written{r.id === started ? " now" : ""}…</span>}</li>
               ))}</ul>
-            ) : (
+            ) : member ? (
               <>
-                <p className="hint">{ONE_TIME.synastry.blurb} {f.name}&apos;s birth details stay private.</p>
-                {synView.note && <p className="hint"><mark className="marker">{synView.note}</mark></p>}
-                <FriendFullSynastry friendId={id} label={fullLabel} />
+                <p className="hint">Compare your chart with {f.name}&apos;s, using the birth details they&apos;ve already shared. Their details stay private. Running a comparison doesn&apos;t notify them.</p>
+                <FriendFullSynastry friendId={id} label="Compare our charts" />
               </>
+            ) : (
+              <p className="hint">Comparing charts with friends who share theirs is part of <Link href="/plans">{TIERS.deep.label}</Link>. Adding {f.name} as a friend stays free.</p>
             )}
             {writing && <AutoRefresh seconds={8} />}
           </div>
@@ -130,7 +131,7 @@ export default async function FriendPage({ params, searchParams }: { params: Pro
       <h2 className="sub-h">What {f.name} can see</h2>
       <PermissionToggle friendId={id} field="compare_allowed" initial={f.iAllowCompare} label={`Let ${f.name} compare charts with me`} hint="(turn it off any time; comparisons with you close right away)" />
       <PermissionToggle friendId={id} field="share_today" initial={f.iShareToday} label={`Share my day with ${f.name} (Friend Weather)`} />
-      <PermissionToggle friendId={id} field="natal_context_allowed" initial={iAllowNatal} label={`Let ${f.name}'s Full Synastry with me use my natal chart context`}
+      <PermissionToggle friendId={id} field="natal_context_allowed" initial={iAllowNatal} label={`Let ${f.name}'s chart comparison with me use my natal chart context`}
         hint="(my chart ruler, planets on my angles and my closest natal patterns, to explain which of our connections matter most; never my birth details or my Deep Dive text. Off any time.)" />
       <p style={{ marginTop: 24 }}><RemoveFriend friendId={id} name={f.name} /></p>
       <p className="hint"><em>For entertainment and self-reflection.</em></p>

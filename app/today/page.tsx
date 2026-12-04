@@ -80,7 +80,7 @@ export default async function Today() {
           {/* Guests see what Upcoming Transits is and keep their place through sign-in; owners open their latest forecast */}
           {transits
             ? <p className="hint">Looking further ahead? <Link href={`/reading/${transits.id}`}>Open your Upcoming Transits (next 12 months)</Link>.</p>
-            : <p className="hint">Looking further ahead? <Link href={user ? "/dashboard#transits" : `/login?next=${encodeURIComponent("/buy/yearahead")}`}>Upcoming Transits (next 12 months)</Link> maps your personal dates for the year ahead, {ONE_TIME.yearahead.price} one time.</p>}
+            : <p className="hint">Your personal transits, the peak dates for each month, are part of <Link href="/plans">Vertex Point Monthly</Link>.</p>}
           <p className="hint"><em>For entertainment and self-reflection.</em></p>
         </div>
       </section>

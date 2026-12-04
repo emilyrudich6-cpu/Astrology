@@ -1,135 +1,90 @@
 import { NextResponse, after } from "next/server";
 import { currentUser, supabaseAdmin } from "@/lib/supabase";
-import { stripe, currentOffer, priceIdForLookupKey, ensureCustomer, isMissingCustomer } from "@/lib/stripe";
-import { ONE_TIME, OneTimeKey, QUESTION_MENU } from "@/lib/config";
 import { parseBirth } from "@/lib/validate";
-import { claimFreeSynastry, BLACK_FRIDAY, claimFreeDeepDive, LAUNCH_DEEPDIVE } from "@/lib/promo";
+import { claimFreeSynastry, claimFreeDeepDive, BLACK_FRIDAY, LAUNCH_DEEPDIVE } from "@/lib/promo";
 import { writeNow } from "@/lib/pipeline";
 import { emilyPersonRow } from "@/lib/emily";
 import { isWho, normalizeWho } from "@/lib/relationship";
-import { memberPerks } from "@/lib/plans";
-import { compareAccess, CLOSED_REASON, pairKey } from "@/lib/friendships";
+import { compareAccess, CLOSED_REASON, pairKey, isSubscriber } from "@/lib/friendships";
 
-export const maxDuration = 300; // a free (promo) reading is written right after this responds
+export const maxDuration = 300; // a free reading is written right after this responds
 
-const RELATIONSHIPS = ["partner", "crush", "ex", "friend", "family", "business partner", "coworker"];
+/** Only the two free charts are started here. Nothing is charged: the Stripe checkout for the retired one-time
+ *  products is gone. Existing paid orders are still fulfilled by the Stripe webhook (lib/fulfil.ts). */
+const RETIRED = "That's no longer sold. Your free Deep Dive and free chart comparison are on Charts & Plans.";
 
-/** Starts a one-time Stripe checkout. The Stripe webhook writes the reading once payment succeeds. */
 export async function POST(req: Request) {
-  // Everything before checkout runs side by side, so the button opens Stripe as fast as possible
   const [user, body] = await Promise.all([currentUser(), req.json().catch(() => ({}))]);
   if (!user) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
-  const product = body.product as OneTimeKey;
+  const product = body.product as string;
+  if (product !== "deepdive" && product !== "synastry") return NextResponse.json({ error: RETIRED }, { status: 410 });
+
   const db = supabaseAdmin();
-  const [price, { data: p }] = await Promise.all([
-    ONE_TIME[product]?.enabled && process.env.STRIPE_SECRET_KEY ? currentOffer(product).then(o => (o ? priceIdForLookupKey(o.lookupKey) : undefined)) : Promise.resolve(undefined),
-    db.from("profiles").select("stripe_customer_id,stripe_subscription_id,birth_date,birth_time,latitude,longitude,timezone,tier").eq("id", user.id).single(),
-  ]);
+  const { data: p } = await db.from("profiles").select("birth_date,birth_time,latitude,longitude,timezone,tier").eq("id", user.id).single();
   if (!p?.birth_date) return NextResponse.json({ error: "Add your birth details first." }, { status: 400 });
 
   if (product === "deepdive") {
-    // One Deep Dive per account: never charge for a report they already have
+    // One Free Deep Dive per account: a report they already have is opened, not written again
     const { data: have } = await db.from("readings").select("id").eq("user_id", user.id).eq("kind", "fullchart").neq("status", "failed").limit(1);
-    if (have?.length) return NextResponse.json({ error: "You already have your Natal Chart Deep Dive. It's in Your readings." }, { status: 400 });
-    // Launch offer: the account's Deep Dive is free, no card (already claimed? carry on to Stripe)
+    if (have?.length) return NextResponse.json({ error: "You already have your Deep Dive. It's in My Charts." }, { status: 400 });
     const readingId = await claimFreeDeepDive(user.id);
-    if (readingId) {
-      after(() => writeNow([readingId]));
-      return NextResponse.json({ url: `/dashboard?bought=${LAUNCH_DEEPDIVE.product}` });
-    }
+    if (!readingId) return NextResponse.json({ error: "Your free Deep Dive is already used." }, { status: 400 });
+    after(() => writeNow([readingId]));
+    return NextResponse.json({ url: `/dashboard?bought=${LAUNCH_DEEPDIVE.product}` });
   }
 
-  if (!price) return NextResponse.json({ error: "This isn't available right now." }, { status: 400 });
-  if (ONE_TIME[product].membersOnly && !(await memberPerks(p)).extras) return NextResponse.json({ error: "Extra readings are part of the original Vertex Point Monthly plan." }, { status: 403 });
-
-  const metadata: Record<string, string> = { user_id: user.id, product };
-  if (product === "question") {
-    const cat = QUESTION_MENU.find(c => c.key === body.category);
-    if (!cat || !cat.questions.includes(body.question)) return NextResponse.json({ error: "Pick a question from the menu." }, { status: 400 });
-    metadata.category = cat.key; metadata.question = body.question;
-  }
-  // Usually made at sign-up already; if not, it's created while their details save
-  const customerP = ensureCustomer(user, p.stripe_customer_id);
-  customerP.catch(() => {}); // if we return early with an error below, a failure here isn't left unhandled
-  if (product === "synastry" && typeof body.friend_account_id === "string" && body.friend_account_id) {
-    // Full Synastry with a friend on Vertex Point: their chart stays on their account, only while they allow it
+  // Chart comparison with a friend on Vertex Point: members only, no birth details re-entered, no charge.
+  // Sharing is checked on every request: if the friend has turned it off, nothing opens.
+  if (typeof body.friend_account_id === "string" && body.friend_account_id) {
+    if (!isSubscriber(p.tier)) return NextResponse.json({ error: "Comparing with a friend is part of Vertex Point Monthly." }, { status: 402 });
     const fid = body.friend_account_id;
     const access = await compareAccess(user.id, fid);
     if (!access.ok) return NextResponse.json({ error: CLOSED_REASON[access.reason] }, { status: 403 });
-    const { data: have } = await db.from("readings").select("id").eq("user_id", user.id).eq("friend_id", fid).neq("status", "failed").limit(1).maybeSingle();
-    if (have) return NextResponse.json({ url: `/friends/${fid}?reading=${have.id}` }); // one time per pair: already theirs
-    metadata.friend_id = fid;
-    metadata.relationship = normalizeWho(body.relationship) ?? "platonic";
-    metadata.chart_key = pairKey(access.viewer, access.friend);
-    // Cyber Monday: the account's one free Full Synastry also covers a friend on Vertex Point (no card).
-    // The same unique claim key as every other claim, so a second click or a second tab can't use it twice.
-    const readingId = await claimFreeSynastry(user.id, { friendId: fid, relationship: metadata.relationship, title: `You & ${access.friend.name || "your friend"}` }, metadata.chart_key);
-    if (readingId) {
-      after(() => writeNow([readingId]));
-      return NextResponse.json({ url: `/friends/${fid}?reading=${readingId}` });
-    }
-  } else if (product === "synastry" && body.preset === "emily") {
-    // "Run synastry with Emily": her details come from the server, never from the browser
+    const chartKey = pairKey(access.viewer, access.friend);
+    const { data: have } = await db.from("readings").select("id").eq("user_id", user.id).eq("chart_key", chartKey).neq("status", "failed").limit(1).maybeSingle();
+    if (have) return NextResponse.json({ url: `/friends/${fid}?reading=${have.id}` }); // one per pair: already theirs
+    const relationship = normalizeWho(body.relationship) ?? "platonic";
+    const { data: r } = await db.from("readings").insert({
+      user_id: user.id, kind: "synastry", friend_id: fid, relationship, chart_key: chartKey,
+      title: `You & ${access.friend.name || "your friend"}`, deliver_at: new Date().toISOString(), paid: true,
+    }).select("id").single();
+    if (!r) return NextResponse.json({ error: "Couldn't start it. Try again." }, { status: 500 });
+    after(() => writeNow([r.id]));
+    return NextResponse.json({ url: `/friends/${fid}?reading=${r.id}` });
+  }
+
+  // Free Chart Comparison from birth details, a saved chart, or "Run with Emily": one free per account
+  const relationship = normalizeWho(body.relationship) ?? "platonic";
+  let personId: string;
+  if (body.preset === "emily") {
     const row = emilyPersonRow();
     if (!row) return NextResponse.json({ error: "This isn't available right now." }, { status: 400 });
-    const { data: person } = await db.from("people").insert({ user_id: user.id, purchased: true, ...row, relationship: normalizeWho(body.relationship) ?? "platonic" }).select("id").single();
+    const { data: person } = await db.from("people").insert({ user_id: user.id, purchased: true, ...row, relationship }).select("id").single();
     if (!person) return NextResponse.json({ error: "Couldn't start it. Try again." }, { status: 500 });
-    metadata.person_id = person.id;
-  } else if (product === "synastry" && typeof body.friend_id === "string" && body.friend_id) {
-    // Compare charts from Saved Friends: the reading is for that saved friend, no details to re-enter
+    personId = person.id;
+  } else if (typeof body.friend_id === "string" && body.friend_id) {
     const { data: friend } = await db.from("people").select("id").eq("id", body.friend_id).eq("user_id", user.id).eq("purchased", false).maybeSingle();
     if (!friend) return NextResponse.json({ error: "We couldn't find that friend. Go back and try again." }, { status: 404 });
-    // "Who is this to you?" was just answered: the reading is written for that relationship
     if (isWho(body.relationship)) await db.from("people").update({ relationship: normalizeWho(body.relationship) }).eq("id", friend.id);
-    metadata.person_id = friend.id;
-  } else if (product === "synastry") {
+    personId = friend.id;
+  } else {
     const parsed = parseBirth(body);
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
-    const relationship = normalizeWho(body.relationship) ?? "platonic";
     const { data: person } = await db.from("people").insert({ user_id: user.id, relationship, purchased: true, ...parsed.value }).select("id").single();
     if (!person) return NextResponse.json({ error: "Couldn't save their details. Try again." }, { status: 500 });
-    metadata.person_id = person.id;
+    personId = person.id;
   }
 
-  // One time per pair: if this account already has a Full Synastry for these two charts, open it instead of charging
-  if (product === "synastry" && metadata.person_id) {
-    const { data: person } = await db.from("people").select("birth_date,birth_time,latitude,longitude,timezone").eq("id", metadata.person_id).maybeSingle();
-    if (person) {
-      metadata.chart_key = pairKey(p, person);
-      const { data: have } = await db.from("readings").select("id,delivered_at").eq("user_id", user.id).eq("chart_key", metadata.chart_key).neq("status", "failed").limit(1).maybeSingle();
-      if (have) return NextResponse.json({ url: have.delivered_at ? `/reading/${have.id}` : "/dashboard" });
-    }
+  // One per pair: if this account already has the comparison for these two charts, open it
+  const { data: person } = await db.from("people").select("birth_date,birth_time,latitude,longitude,timezone").eq("id", personId).maybeSingle();
+  const chartKey = person ? pairKey(p, person) : undefined;
+  if (chartKey) {
+    const { data: have } = await db.from("readings").select("id,delivered_at").eq("user_id", user.id).eq("chart_key", chartKey).neq("status", "failed").limit(1).maybeSingle();
+    if (have) return NextResponse.json({ url: have.delivered_at ? `/reading/${have.id}` : "/dashboard" });
   }
 
-  // Black Friday: the account's first synastry reading is free, no checkout (already used it? carry on to Stripe)
-  if (product === "synastry" && metadata.person_id) {
-    const readingId = await claimFreeSynastry(user.id, metadata.person_id, metadata.chart_key);
-    if (readingId) {
-      after(() => writeNow([readingId]));
-      return NextResponse.json({ url: `/dashboard?bought=${BLACK_FRIDAY.product}` });
-    }
-  }
-
-  if (product === "extra") {
-    const { data: person } = await db.from("people").select("id").eq("id", body.person_id).eq("user_id", user.id).maybeSingle();
-    if (!person) return NextResponse.json({ error: "Choose someone from Your People." }, { status: 400 });
-    if (isWho(body.relationship)) await db.from("people").update({ relationship: normalizeWho(body.relationship) }).eq("id", person.id);
-    metadata.person_id = person.id;
-  }
-
-  const s = stripe();
-  const site = process.env.NEXT_PUBLIC_SITE_URL!;
-  const open = (customer: string) => s.checkout.sessions.create({
-    mode: "payment", customer, line_items: [{ price, quantity: 1 }], client_reference_id: user.id,
-    metadata, allow_promotion_codes: true,
-    success_url: `${site}/api/checkout/return?product=${product}&session_id={CHECKOUT_SESSION_ID}`, // Stripe fills in the session id
-    cancel_url: product === "synastry" || product === "yearahead" ? `${site}/buy/${product}?canceled=1` : `${site}/dashboard`,
-  });
-  let session;
-  try { session = await open(await customerP); }
-  catch (e) {
-    if (!isMissingCustomer(e)) throw e;
-    session = await open(await ensureCustomer(user, null, true)); // saved under the other mode (test vs live): start a new one
-  }
-  return NextResponse.json({ url: session.url });
+  const readingId = await claimFreeSynastry(user.id, personId, chartKey);
+  if (!readingId) return NextResponse.json({ error: "Your free chart comparison is already used. Vertex Point Monthly adds comparisons with friends who share their chart." }, { status: 402 });
+  after(() => writeNow([readingId]));
+  return NextResponse.json({ url: `/dashboard?bought=${BLACK_FRIDAY.product}` });
 }

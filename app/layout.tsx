@@ -7,7 +7,6 @@ import BrandLine from "@/components/BrandLine";
 import AuthHashHandler from "@/components/AuthHashHandler";
 import SiteAnalytics from "@/components/SiteAnalytics";
 import TzCookie from "@/components/TzCookie";
-import { viewerPrice } from "@/lib/offers";
 
 export const metadata: Metadata = {
   title: { default: "Vertex Point · Birth Charts & Synastry", template: "%s" },
@@ -23,9 +22,6 @@ export const viewport: Viewport = { themeColor: "#160818" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser().catch(() => null);
-  // The banner follows the same rule as every price on the site: signed out it says an account is needed;
-  // signed in it shows only while this account can still claim its free Full Synastry
-  const promo = await viewerPrice("synastry", user?.id).catch(() => null);
   return (
     <html lang="en">
       <head>
@@ -35,11 +31,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <AuthHashHandler />
         <SiteAnalytics />
         <TzCookie />
-        {promo?.note && (
-          <p className="promo-bar no-print">
-            <strong>Cyber Monday:</strong> {promo.note}. <Link href="/synastry">Compare two charts →</Link>
-          </p>
-        )}
         <header className="wrap top">
           <Link href="/" className="brand">{BRAND.name}</Link>
           <BrandLine text={BRAND.tagline} />

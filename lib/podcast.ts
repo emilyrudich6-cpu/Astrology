@@ -7,6 +7,9 @@ import { BRAND } from "./config";
 import { supabaseAdmin } from "./supabase";
 import { stripe, priceMatches, priceIdForLookupKey, ensureCustomer } from "./stripe";
 
+/** Retired: podcast pre-orders are no longer sold. Paid orders still play back (PodcastSection), and the
+ *  order routes refuse new checkouts while this is false. */
+export const PODCAST_SALES_OPEN = false;
 export const PODCAST = { price: "$25", lookupKey: "podcast_addon_25", spots: 15, cta: "Order my podcast · $25" };
 /** The offer line shown on Charts & Plans and on the completed Synastry chart */
 export const PODCAST_COPY = `Your Synastry Podcast · ${PODCAST.price} one time. Emily explains your chart comparison in her own voice. Delivered by email within 5 days`;
@@ -17,6 +20,7 @@ const emailReady = () => !!process.env.RESEND_API_KEY;
 /** What's missing before the offer can be shown (empty = ready). Texting is optional and never listed here. */
 export async function podcastMissing(): Promise<string[]> {
   const missing: string[] = [];
+  if (!PODCAST_SALES_OPEN) missing.push("PODCAST_SALES_OPEN (podcast pre-orders are retired)");
   if (process.env.FEATURE_PODCAST_ADDON !== "on") missing.push("FEATURE_PODCAST_ADDON=on");
   if (!emailReady()) missing.push("RESEND_API_KEY (for the order and listening-link emails)");
   if (!process.env.STRIPE_SECRET_KEY || !(await priceMatches(PODCAST.lookupKey, PODCAST.price, null).catch(() => false))) missing.push(`a ${PODCAST.price} one-time Stripe price with lookup key "${PODCAST.lookupKey}"`);
@@ -44,6 +48,7 @@ export async function orderFor(userId: string, readingId: string) {
 /** Hold a spot and open a $25 Stripe checkout for this chart. Nothing is asked for beyond the chart itself:
  *  delivery goes to the account's email. */
 export async function startPodcastCheckout(user: { id: string; email?: string | null }, readingId: string) {
+  if (!PODCAST_SALES_OPEN) return { error: "Podcast pre-orders are no longer sold.", status: 410 };
   if (!(await podcastReady())) return { error: "This isn't available yet.", status: 400 };
   const db = supabaseAdmin();
   const { data: r } = await db.from("readings").select("id,kind,delivered_at").eq("id", readingId).eq("user_id", user.id).maybeSingle();
