@@ -203,10 +203,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
         {!hasDeepDive && (
           <section className="panel">
-            <h3>Free Deep Dive</h3>
+            <h3>Full Natal Chart</h3>
             <p className="hint">{ONE_TIME.deepdive.blurb}</p>
             {freeDD ? <BuyButton product="deepdive" label={`${LAUNCH_DEEPDIVE.cta} · Free`} />
-              : <p className="hint">Your free Deep Dive is already used. It&apos;s in My Charts when it&apos;s written.</p>}
+              : <p className="hint">Your free full natal chart is already used. It&apos;s in My Charts when it&apos;s written.</p>}
           </section>
         )}
         {growth && myDeepDive && (

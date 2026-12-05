@@ -20,7 +20,7 @@ export default async function Plans() {
         <ul className="plan-rows">
           {FREE_OFFERS.map(o => {
             const v = view[o.key as "synastry" | "deepdive"];
-            const href = v.used ? (o.key === "deepdive" ? "/dashboard" : "/dashboard") : `/login?next=${encodeURIComponent(o.path)}`;
+            const href = v.used ? "/dashboard" : `/login?next=${encodeURIComponent(o.path)}`;
             return (
               <li key={o.key}>
                 <div className="plan-main">
@@ -29,7 +29,7 @@ export default async function Plans() {
                 </div>
                 <p className="plan-price">{v.free ? <>Free</> : v.used ? <>Used</> : <>Free</>}{v.note && <> <mark className="marker plan-promo">{v.note}</mark></>}</p>
                 {v.used
-                  ? <Link className="btn small" href={href}>{o.key === "deepdive" ? "Open my Deep Dive" : "Open my chart comparison"}</Link>
+                  ? <Link className="btn small" href={href}>{o.key === "deepdive" ? "Open my full natal chart" : "Open my chart comparison"}</Link>
                   : <Link className="btn small hot-pink" href={href}>{v.cta}</Link>}
               </li>
             );

@@ -159,7 +159,7 @@ function FateList({ title, entries }: { title: string; entries: FateEntry[] }) {
               <span className="nn-rank" aria-hidden="true">{i + 1}</span>
               <span className="nn-body">
                 <span className="nn-title"><strong>{e.friendName}</strong> · {e.score}/10</span>
-                <span className="nn-line">Their {e.point} sits on your {e.marker}, orb {e.orbText}{e.mutual ? " · mutual" : ""}{e.approximate ? " · approximate, a birth time is missing" : ""}</span>
+                <span className="nn-line">Their {e.point} sits on your {e.onPoint}, orb {e.orbText}{e.mutual ? " · mutual" : ""}{e.approximate ? " · approximate, a birth time is missing" : ""}</span>
               </span>
               <span className="nn-go" aria-hidden="true">✦</span>
             </Link>
