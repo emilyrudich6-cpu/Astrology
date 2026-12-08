@@ -11,7 +11,9 @@ export const friendInviteLink = (code: string) => `${SITE}/friends/join/${code}`
 export { getInviteCode };
 
 /** Paid plans that include friend synastry and North Node Connections */
-export const isSubscriber = (tier: string | null | undefined) => tier === "deep" || tier === "timeline";
+// Everything is free now: every account gets friends, chart comparisons without a friend's birth details, shared aspects,
+// Fate Markers and Friend Weather. Kept as a function so the existing checks stay in one place.
+export const isSubscriber = (_tier?: string | null) => true;
 
 const ordered = (x: string, y: string) => (x < y ? { user_a: x, user_b: y } : { user_a: y, user_b: x });
 
