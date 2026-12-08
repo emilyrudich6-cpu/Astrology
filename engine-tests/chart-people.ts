@@ -53,7 +53,7 @@ const orig = (Module as any)._load;
   const sams = groups.filter(g => g.name === "Sam");
   ok(sams.length === 2 && new Set(sams.map(g => g.key)).size === 2, "two people named Sam stay separate (keyed by id)");
   const theo = groups.find(g => g.key === `friend:${FRIEND}`)!;
-  ok(theo.comparisons.length === 2 && theo.comparisons.map(c => c.mode).join() === "Platonic,Romantic", "Theo's Romantic and Platonic comparisons sit under Theo, newest first");
+  ok(theo.comparisons.length === 2 && theo.comparisons.map(c => c.mode).join() === "Platonic Synastry,Romantic Synastry", "Theo's Romantic and Platonic comparisons sit under Theo, newest first, with their saved labels");
   ok(theo.comparisons.find(c => c.id === "r3")!.notes === 2, "private note count shows under the right comparison");
   ok(!groups.some(g => g.comparisons.some(c => c.id === "r5")), "the viewer's own Deep Dive isn't filed under a person");
   ok(groups.some(g => g.key === `person:${RIO}` && g.comparisons.length === 0), "a saved chart with no Synastry yet still appears");
