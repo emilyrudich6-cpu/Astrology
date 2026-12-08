@@ -11,7 +11,8 @@ export const fateScore = (orb: number) => Math.max(1, Math.round(10 * (1 - orb /
 export interface FateEntry {
   friendId: string; friendName: string; score: number;
   point: string;        // the friend's point that sits on the marker, e.g. "Venus"
-  marker: string;       // "North Node" | "South Node" | "Vertex"
+  marker: string;       // ranking group: "North Node" | "South Node" | "Vertex" (Vertex and Anti-Vertex share one group)
+  onPoint: string;      // the exact point of mine the contact sits on: "North Node", "South Node", "Vertex" or "Anti-Vertex"
   orb: number; orbText: string;
   approximate: boolean; // a birth time was missing on either side
   mutual: boolean;      // the same contact is seen from their side too
@@ -23,6 +24,9 @@ export interface FateBoard {
   withoutContact: string[];   // friends with no contact on any of my three markers
 }
 type Connections = (me: Person, them: Person) => DestinyView;
+
+// Vertex and Anti-Vertex are one ranking (the Vertex point); the actual point is kept in onPoint
+const groupOf = (point: string) => (point === "Anti-Vertex" ? "Vertex" : point);
 
 const MARKERS: { key: "north" | "south" | "vertex"; marker: string }[] = [
   { key: "north", marker: "North Node" }, { key: "south", marker: "South Node" }, { key: "vertex", marker: "Vertex" },
@@ -36,8 +40,9 @@ export function fateBoard(me: Person, friends: FateFriend[], connections: Connec
     // Their points sitting on my markers (view.mine); keep only the closest contact per marker
     const best = new Map<string, DestinyRow>();
     for (const row of view.mine) {
-      const cur = best.get(row.marker);
-      if (!cur || row.orb < cur.orb) best.set(row.marker, row);
+      const group = groupOf(row.marker);
+      const cur = best.get(group);
+      if (!cur || row.orb < cur.orb) best.set(group, row);
     }
     let any = false;
     for (const { key, marker } of MARKERS) {
@@ -45,7 +50,7 @@ export function fateBoard(me: Person, friends: FateFriend[], connections: Connec
       if (!row) continue;
       any = true;
       board[key].push({
-        friendId: f.id, friendName: f.name, score: fateScore(row.orb), point: row.point, marker,
+        friendId: f.id, friendName: f.name, score: fateScore(row.orb), point: row.point, marker, onPoint: row.marker,
         orb: row.orb, orbText: row.orbText, approximate: row.approximate, mutual: row.mutual,
       });
     }

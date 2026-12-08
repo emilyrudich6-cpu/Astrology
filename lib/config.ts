@@ -43,7 +43,7 @@ export const TIERS: Record<Tier, {
     // One verified list, shown on Plans, My Charts and Friends (and to be copied into the Stripe product description).
     // Each line matches a working member check: Month Ahead (dashboard + Today, any paid tier), the monthly saved forecast
     // (scheduleTimelines, monthlyTimeline), Friend Weather / short Synastry / Destiny Connections (friends/[id], isSubscriber).
-    blurb: "Personal transits, Fate Markers for your North Node, South Node and Vertex, and chart comparisons with every friend who shares theirs. The Free Deep Dive and Free Chart Comparison stay free with any account.",
+    blurb: "Personal transits, Fate Markers for your North Node, South Node and Vertex, and chart comparisons with every friend who shares theirs. The Full Natal Chart and Chart Comparison stay free with any account: one each.",
     perks: ["Personal transits: your monthly transit peak dates, saved in My Charts each month",
       "Month Ahead and Today: the themes active in your chart this month",
       "Fate Markers: which friends' charts most closely connect to your North Node, South Node and Vertex, scored out of 10",

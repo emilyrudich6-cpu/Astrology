@@ -11,7 +11,11 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const user = await currentUser().catch(() => null);
   const [available, deep, syn] = await Promise.all([availability(), viewerPrice("deepdive", user?.id), viewerPrice("synastry", user?.id)]);
-  const note = (t: string | null) => t && <span className="hero-note"><mark className="marker">{t}</mark></span>;
+  // One bold lilac eligibility line on plain plum (no highlight painted behind it)
+  const note = (t: string | null) => t && <p className="vp-eligibility">{t}</p>;
+  // Destinations by sign-in and allowance: a used allowance goes to the saved chart, so nothing is claimed twice
+  const fullChartHref = !user ? `/login?next=${encodeURIComponent("/buy/deepdive")}` : deep.used ? "/dashboard" : "/buy/deepdive";
+  const comparisonHref = user && syn.used ? "/dashboard" : "/synastry";
   return (
     <div className="home-stars">
       <InstallBanner />
@@ -20,26 +24,26 @@ export default async function Home() {
         <div className="hero-copy">
           <h1>You know your Sun sign.</h1>
           <p className="sub">Get to know what the rest of the sky says about you.</p>
-          <p className="support">Explore a comprehensive astrological chart based on the sky at the time and place you were born.</p>
           <div className="hero-actions">
-            {/* The basic chart is always the first step; the two free charts and membership follow */}
-            <div className="hero-cta">
-              <Link className="btn primary hot-pink" href="/chart">Get my free chart</Link>
-              <span className="hero-note">No account needed</span>
-            </div>
             {available.deepdive && (
               <div className="hero-cta">
-                <Link className="btn hot-pink outlined btn-script hero-offer" href={`/login?next=${encodeURIComponent("/buy/deepdive")}`}>{deep.free || (!user && deep.note) ? "Claim" : "Get"} my free Deep Dive</Link>
+                <Link className="btn primary hot-pink vp-button-label hero-offer" href={fullChartHref}>Explore My Full Natal Chart</Link>
+                <p className="vp-action-detail">What did the sky say about me the moment I was born?</p>
+                <p className="vp-action-detail">Includes your numerology.</p>
                 {note(deep.note)}
               </div>
             )}
             <div className="hero-cta">
-              <Link className="btn hot-pink outlined btn-script hero-offer" href="/synastry">Free chart comparison</Link>
-              <p className="hero-cta-description">Enter two sets of birth details and see how the two charts connect, as friends or as a couple.</p>
+              <Link className="btn hot-pink outlined btn-script hero-offer" href={comparisonHref}>Compare Two Charts</Link>
+              <p className="vp-action-detail">Enter two sets of birth details to explore your chemistry in friendship or romance.</p>
               {note(syn.note)}
             </div>
+            <p className="vp-eligibility">One full natal chart and one chart comparison free per account.</p>
             <div className="hero-cta">
-              <Link className="link-arrow" href="/plans">Vertex Point Monthly: personal transits, Fate Markers and chart comparisons with friends →</Link>
+              <p className="vp-membership-headline">Add your friends. Check your chemistry.</p>
+              <Link className="link-arrow vp-button-label" href="/plans">Vertex Point Monthly →</Link>
+              <p className="vp-action-detail">Discover the Fate Markers you share. Choose what to pin.</p>
+              <p className="hero-cta-description">Compare charts with friends who share theirs, without entering their birth details again.</p>
             </div>
           </div>
         </div>

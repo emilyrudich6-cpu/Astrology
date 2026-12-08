@@ -160,10 +160,17 @@ export default function FullChartView({ doc, children }: { doc: FullChartDoc; ch
         {t.otherCurrents && <p className="doc-fine"><Inline text={t.otherCurrents} /></p>}
       </Section>
 
-      <Section title="Bonus: Numerology">
-        <p><strong>Life Path {c.numerology.lifePath.display ?? c.numerology.lifePath.number}</strong> ({c.numerology.lifePath.working}). Personal Years: {c.numerology.personalYears.map(y => `${y.year} is a ${y.number}`).join(", ")}.</p>
-        <Rich text={t.numerology} />
-      </Section>
+      {/* Older saved versions have no numerology calculation: say so instead of rendering a blank or broken section */}
+      {c.numerology ? (
+        <Section title="Bonus: Numerology">
+          <p><strong>Life Path {c.numerology.lifePath.display ?? c.numerology.lifePath.number}</strong> ({c.numerology.lifePath.working}). Personal Years: {c.numerology.personalYears.map(y => `${y.year} is a ${y.number}`).join(", ")}.</p>
+          <Rich text={t.numerology} />
+        </Section>
+      ) : (
+        <Section title="Bonus: Numerology">
+          <p className="doc-fine">Numerology isn&apos;t included in this saved version of the chart.</p>
+        </Section>
+      )}
 
       <Section title="Everything Else You Should Know" intro="The cheat sheet: the ten things in this chart that matter most.">
         <ul className="doc-list">{t.cheatSheet?.map((x, i) => <li key={i}><strong>{x.lead}</strong> <Inline text={x.text} /></li>)}</ul>

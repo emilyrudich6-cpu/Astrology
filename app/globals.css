@@ -62,7 +62,7 @@ em, .serif-italic { font-family: var(--display); font-style: italic; }
 .btn {
   display: inline-block; border: 0; cursor: pointer; text-decoration: none;
   background: var(--orchid); color: var(--orchid-ink);
-  font: 600 .95rem/1 var(--body); padding: 12px 20px; border-radius: 999px;
+  font: 700 .95rem/1 var(--body); padding: 12px 20px; border-radius: 999px;
 }
 .btn:hover { filter: brightness(1.07); }
 .btn[disabled] { opacity: .55; cursor: default; }
@@ -956,7 +956,7 @@ details.dash-fold > summary { padding: 16px 0; min-height: 48px; }
 
 /* Homepage: white Deep Dive button, italic serif Synastry button, yellow marker highlights */
 .btn.btn-white { background: #fff; color: #2a1233; box-shadow: 0 0 0 1px #1d0a22, 0 8px 22px -12px rgba(255, 255, 255, .5); }
-.btn.btn-script { font-family: var(--display); font-style: italic; font-weight: 600; font-size: 1.35rem; letter-spacing: .01em; padding: 9px 26px 11px; }
+.btn.btn-script { font-family: var(--body); font-style: normal; font-weight: 700; font-size: 1.1rem; letter-spacing: .01em; padding: 10px 24px 11px; }
 .marker {
   color: #241404; font-weight: 600; padding: .04em .32em .08em; margin: 0 -.12em; border-radius: .9em .35em .8em .4em;
   background:
@@ -1004,7 +1004,11 @@ details.dash-fold > summary { padding: 16px 0; min-height: 48px; }
 /* Homepage offers */
 .hero-actions .hero-offer { color: #2b282b; font-size: 1.22rem; line-height: 1.25; }
 .hero-cta-description { color: #c8c5ca; font-size: 1.1rem; line-height: 1.45; max-width: 26rem; margin: 2px 0 0; }
-.hero-cta .hero-note .marker { font-family: var(--body); }
+/* Homepage helper text: bold upright button labels, one editorial italic line under each action, one lilac eligibility line on plain plum */
+.vp-button-label { font-weight: 700; font-style: normal; }
+.vp-action-detail { font-family: var(--display), Georgia, serif; font-style: italic; font-size: 1.08rem; line-height: 1.5; color: #d9cbe8; margin: 2px 0 0; max-width: 26rem; }
+.vp-eligibility { color: var(--vp-lilac, #ddc5ff); background: transparent; box-shadow: none; font-family: var(--body); font-weight: 700; font-size: .95rem; line-height: 1.4; margin: 6px 0 0; padding: 0; }
+.vp-membership-headline { font-family: var(--display); font-size: 1.35rem; color: var(--paper); margin: 14px 0 4px; }
 /* Charts & Plans: pink Deep Dive title, promo note beside the regular price */
 .plan-name.plan-pink { color: #ff5fb0; }
 .plan-price:has(.plan-promo) { white-space: normal; max-width: 15rem; text-align: right; line-height: 1.3; }

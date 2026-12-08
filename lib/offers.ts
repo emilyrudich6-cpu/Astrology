@@ -16,7 +16,7 @@ const FREE_SYNASTRY = {
 
 /** The offers in the order they're shown: the two free charts, then the membership */
 export const OFFERS: Offer[] = [
-  { key: "deepdive", label: "Free Deep Dive", price: "Free", priceLine: "Free", cta: LAUNCH_DEEPDIVE.cta,
+  { key: "deepdive", label: "Full Natal Chart", price: "Free", priceLine: "Free", cta: LAUNCH_DEEPDIVE.cta,
     blurb: "Your full natal chart: the angles, every planet and house, the aspects between them, and a timeline of exact dates. One per account.",
     path: "/buy/deepdive", lookupKey: "", interval: null },
   { key: "synastry", label: FREE_SYNASTRY.label, price: FREE_SYNASTRY.price, priceLine: FREE_SYNASTRY.price, cta: FREE_SYNASTRY.cta,

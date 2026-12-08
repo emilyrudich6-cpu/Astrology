@@ -54,5 +54,12 @@ ok(real.north.every(e => e.score >= 1 && e.score <= 10 && e.orb <= 2), "every re
 const realNoTime = fateBoard(ME_NO_TIME, [{ id: "ada", name: "Ada", person: people.Ada }], destinyConnections);
 ok(realNoTime.vertex.length === 0 && realNoTime.vertexNeedsTime, "real engine: unknown birth time never produces a Vertex ranking");
 
+// Vertex and Anti-Vertex are one Vertex ranking; the exact point is kept, and one friend appears once in it
+const av = fateBoard(ME, [{ id: "eve", name: "Eve", person: person("Eve", "1991-01-01", "10:00") }, { id: "fay", name: "Fay", person: person("Fay", "1992-02-02", "11:00") }], (_me, them) =>
+  them.name === "Eve" ? view([row("Anti-Vertex", 0.6, "Jupiter"), row("Vertex", 1.6, "Sun")]) : view([row("Anti-Vertex", 1.2, "Moon")]));
+ok(av.vertex.length === 2 && av.vertex[0].friendName === "Eve" && av.vertex[0].onPoint === "Anti-Vertex", "an Anti-Vertex contact ranks under Vertex and keeps the Anti-Vertex as its point");
+ok(av.vertex.filter(e => e.friendName === "Eve").length === 1 && av.vertex[0].orb === 0.6, "a friend with both ends counts once, at the closer contact");
+ok(av.vertex[1].onPoint === "Anti-Vertex" && av.vertex[1].friendName === "Fay", "Fay (1.2°) ranks under Vertex with her Anti-Vertex contact");
+
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

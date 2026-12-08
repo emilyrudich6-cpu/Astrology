@@ -46,19 +46,19 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
     <section className="narrow" style={{ padding: "36px 22px 90px", maxWidth: 560 }}>
       <h1 style={{ fontSize: "var(--step-3)" }}>{o.label}</h1>
       <OfferSummary offer={{ ...o, priceLine: freeDD || freeSyn ? "Free" : o.priceLine }} step={withEmily ? `${EMILY_NAME}'s chart is already in, so the comparison is written for you right away. No card needed.` : freeDD ? "It's written for you right away from your saved birth details. No card needed." : freeSyn ? "Enter two sets of birth details and choose Platonic or Romantic. It's written for you right away. No card needed." : "Your free chart comparison is used. See the notes below."} />
-      {freeDD && <div className="notice" role="status"><strong>Free:</strong> your Natal Chart Deep Dive is free. One per account. No card needed.</div>}
+      {freeDD && <div className="notice" role="status"><strong>Free:</strong> your full natal chart is free. One per account. No card needed.</div>}
       {freeSyn && <div className="notice" role="status"><strong>Free:</strong> your chart comparison is free. One per account. No card needed.</div>}
       {/* A Deep Dive is always written for the signed-in account's own chart */}
       {product === "deepdive" && <p className="hint">For {profile.name || "you"}, from your own saved birth details.</p>}
       {product === "deepdive" && friendId && <div className="notice" role="status">A Deep Dive is written for your own chart. A friend&apos;s chart is compared in a chart comparison.</div>}
       {mine ? (
         <>
-          <p>You already have your Natal Chart Deep Dive, so there&apos;s nothing to do here.</p>
-          <Link className="btn" href={mine.delivered_at ? `/reading/${mine.id}` : "/dashboard"}>{mine.delivered_at ? "Open my Deep Dive" : "Go to My Charts"}</Link>
+          <p>You already have your full natal chart, so there&apos;s nothing to do here.</p>
+          <Link className="btn" href={mine.delivered_at ? `/reading/${mine.id}` : "/dashboard"}>{mine.delivered_at ? "Open my full natal chart" : "Go to My Charts"}</Link>
         </>
       ) : product === "deepdive" ? (
         freeDD ? <BuyButton product="deepdive" label={cta} />
-          : <p>Your free Deep Dive is already used. It&apos;s in <Link href="/dashboard">My Charts</Link>.</p>
+          : <p>Your free full natal chart is already used. It&apos;s in <Link href="/dashboard">My Charts</Link>.</p>
       ) : !freeSyn && !withEmily && !friend ? (
         <>
           <p>Your free chart comparison is already used. It&apos;s in <Link href="/dashboard">My Charts</Link>.</p>
