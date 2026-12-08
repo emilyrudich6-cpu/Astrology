@@ -1,15 +1,11 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import ChartWheel from "@/components/ChartWheel";
 import { natalChart } from "@/lib/engine/natal";
 import { synastry } from "@/lib/engine/transits";
-import { TIERS } from "@/lib/config";
 import InviteCard from "@/components/InviteCard";
 import { FEATURES } from "@/lib/features";
 import { currentUser } from "@/lib/supabase";
 import { getInviteCode, inviteLink, inviteStatus } from "@/lib/referrals";
-import { viewerPrice } from "@/lib/offers";
-import { freeSynastryReadingId } from "@/lib/promo";
 import { emilyReady } from "@/lib/emily";
 import FounderCompare from "@/components/FounderCompare";
 import FirstConnection from "@/components/FirstConnection";
@@ -64,16 +60,6 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
   );
   const user = await currentUser();
   const signedIn = !!user;
-  // The same rule checkout uses: Free only for a signed-in account that can still claim it; signed out, an account-required note
-  const v = await viewerPrice("synastry", user?.id);
-  // A signed-in account that has used its free comparison reopens that saved comparison; no single-comparison price is shown
-  const savedId = signedIn && v.used ? await freeSynastryReadingId(user?.id) : null;
-  const savedHref = savedId ? `/reading/${savedId}` : "/dashboard";
-  const ctaLabel = v.used ? "Open my chart comparison" : `GET THE FULL TEA · ${v.priceLine}`;
-  const offerNote = v.free ? `${v.note}. No card needed.`
-    : v.note ? `${v.note}.`
-    : v.used ? "Your first chart comparison is saved. Vertex Point Monthly includes chart comparisons with every friend who shares theirs."
-    : "Vertex Point Monthly includes chart comparisons with every friend who shares theirs.";
   // The full example is the real report, written once and saved; until then the short example shows
   const doc = await exampleDoc();
   // Quote and teaser come from the saved report itself, so they always match it
@@ -93,17 +79,13 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
         <h1>Synastry</h1>
         <p className="support">Overlay your birth chart with someone else&apos;s to see how your astrological placements interact. Try it with a friend, a crush, or a partner.</p>
         <div className="duo-cta bubble" id="first">
-          {/* Birth details first; then the five-choice connection sheet opens */}
-          <p className="hint"><strong>Where do you two click?</strong> Free preview: one real connection between your two charts, with what it means. No account needed for the preview.</p>
-          {/* One upgrade button and one offer line, drawn by the form itself so it never repeats under a result */}
-          <FirstConnection signedIn={signedIn} fullCta={ctaLabel} fullHref={v.used ? savedHref : `/login?next=${encodeURIComponent("/buy/synastry")}`} offerNote={offerNote} />
-          <p className="member-link"><Link href="/plans">Or join {TIERS.deep.label}: chart comparisons and Fate Markers with every friend who shares theirs.</Link></p>
-          <p className="member-small">{TIERS.deep.price.replace(" / ", "/")} · Short Synastry and Destiny Connections with friends who opt in. Cancel any time.</p>
+          <p className="hint"><strong>Where do you two click?</strong> Choose the relationship, add both birth details, then get the full comparison. Comparisons are free, as many as you like.</p>
+          <FirstConnection signedIn={signedIn} />
         </div>
         {/* Right under the main form: "See an example" → Compare your chart with Emily (always Platonic) */}
         {emilyReady() && (
           <div className="founder-under" id="founder">
-            <FounderCompare fullCta={v.used ? "Open my chart comparison" : "Compare with someone in your life · Free"} fullHref={v.used ? savedHref : `/login?next=${encodeURIComponent("/buy/synastry")}`} />
+            <FounderCompare fullCta="Compare with someone in your life · Free" fullHref="/synastry#first" />
           </div>
         )}
         <div className="duo-wheels compact" aria-label="Two charts overlapping">

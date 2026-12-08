@@ -10,12 +10,13 @@ export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const user = await currentUser().catch(() => null);
-  const [available, deep, syn] = await Promise.all([availability(), viewerPrice("deepdive", user?.id), viewerPrice("synastry", user?.id)]);
+  const [available, deep] = await Promise.all([availability(), viewerPrice("deepdive", user?.id)]);
   // One bold lilac eligibility line on plain plum (no highlight painted behind it)
   const note = (t: string | null) => t && <p className="vp-eligibility">{t}</p>;
   // Destinations by sign-in and allowance: a used allowance goes to the saved chart, so nothing is claimed twice
   const fullChartHref = !user ? `/login?next=${encodeURIComponent("/buy/deepdive")}` : deep.used ? "/dashboard" : "/buy/deepdive";
-  const comparisonHref = user && syn.used ? "/dashboard" : "/synastry";
+  // Chart comparisons are free for everyone, so this always opens the comparison form
+  const comparisonHref = "/synastry";
   return (
     <div className="home-stars">
       <InstallBanner />
@@ -36,9 +37,8 @@ export default async function Home() {
             <div className="hero-cta">
               <Link className="btn hot-pink outlined btn-script hero-offer" href={comparisonHref}>Compare Two Charts</Link>
               <p className="vp-action-detail">Explore your connection with a date, a crush, a friend, a business partner, or a family member.</p>
-              {note(syn.note)}
             </div>
-            <p className="vp-eligibility">One full natal chart and one chart comparison free per account.</p>
+            <p className="vp-eligibility">One full natal chart free per account. Chart comparisons are free, as many as you like.</p>
             <div className="hero-cta">
               <p className="vp-membership-headline">Add your friends. Check your chemistry.</p>
               <Link className="link-arrow vp-button-label" href="/plans">Vertex Point Monthly →</Link>
