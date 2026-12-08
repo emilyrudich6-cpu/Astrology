@@ -7,7 +7,7 @@ import { synastry, timelinesTogether, skyEvents, natalTargets } from "./engine/t
 import { progressedStations, upcomingRetrogrades, fmtOrb, ordinal } from "./engine/extras";
 import { writeJSON, str, strArr, obj, arr } from "./ai-json";
 import { BRAND } from "./config";
-import { toneFor } from "./relationship";
+import { isRomanticLens, toneFor } from "./relationship";
 import { type NatalContext, contextLabel, CONTEXT_VERSION } from "./natal-context";
 import { nodeContactFromRow, nodeLabel, nodeFallbackText, type NodeContact } from "./nodes";
 import { rankContacts, highlights, privateFacts, checkWhy, fallbackWhy, type ContactRow, type Emphasis } from "./synastry-emphasis";
@@ -30,10 +30,12 @@ export const SUBTITLE: Record<string, string> = {
   platonic: "a platonic synastry: whose planets land in whose houses",
   romantic: "a romantic synastry: whose planets land in whose houses",
   partner: "a love synastry: whose planets land in whose houses",
-  crush: "a love synastry: whose planets land in whose houses",
+  crush: "a crush synastry: whose planets land in whose houses",
   ex: "a synastry of what you shared: whose planets land in whose houses",
   friend: "a friendship synastry: whose planets land in whose houses",
+  friends: "a friendship synastry: whose planets land in whose houses",
   family: "a family synastry: whose planets land in whose houses",
+  business: "a business synastry: whose planets land in whose houses",
   "business partner": "a business synastry: whose planets land in whose houses",
   coworker: "a working synastry: whose planets land in whose houses",
 };
@@ -272,7 +274,7 @@ export async function synastryDocReading(me: BirthData, them: BirthData, relatio
   // With an unknown birth time the Big Three summary could include a Moon or Rising that isn't certain, so it's left out
   const brief = (c: NatalChart) => ({ ...(c.birth.timeKnown ? { bigThree: c.bigThree } : { birthTimeUnknown: true }), planets: c.planets.map(p => ({ name: p.name, position: p.position, house: p.house, retrograde: p.retrograde })), angles: c.angles?.map(x => ({ name: x.name, position: x.position })), warnings: c.warnings });
   const emph = shown.emphasis;
-  const lens = /romantic|partner|crush|ex/.test(relationship)
+  const lens = isRomanticLens(relationship)
     ? " For a romantic lens, frame emphasis around attraction, emotional pace, communication and day-to-day compatibility."
     : " For a platonic lens, frame emphasis around trust, ease, how you talk and how you show up for each other.";
   const emphTask = emph ? ` Natal context is included as "emphasis": its "order" ranks the existing aspect rows by what each person's own chart points to, and "highlights" lists the rows with the verified natal facts behind them. Lead top5 with that order. In "standout", explain each highlighted row using only its evidence facts and the row's own aspect and orb; never add a position, degree, house, angle or date that isn't in the data. Treat it as possibility, not certainty.${lens}` : "";
@@ -315,7 +317,7 @@ const PLANET_PHRASE: Record<string, string> = { Sun: "identity", Moon: "feelings
   Jupiter: "generosity", Saturn: "commitment and limits", Uranus: "freedom and change", Neptune: "ideals", Pluto: "intensity", Ascendant: "first impressions", Midheaven: "direction in life" };
 /** One note per nodal-axis row, in table order; anything that scores the contact or is missing falls back to plain wording */
 export function verifiedNodeNotes(shown: Omit<ReturnType<typeof synastryCalc>, "charts">, written: { id: string; pattern: string; works: string; hard: string }[] | undefined) {
-  const romantic = /romantic|partner|crush|ex/.test(shown.header.relationship);
+  const romantic = isRomanticLens(shown.header.relationship);
   return shown.aspects.filter(r => r.node?.conjoined).map(r => {
     const w = written?.find(x => x.id === r.id);
     const okText = w && [w.pattern, w.works, w.hard].every(t => t?.trim() && !SCORE_WORDS.test(t) && !/\bwill\b/i.test(t));

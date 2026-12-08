@@ -1,9 +1,8 @@
 "use client";
-// First Connection · Free: the synastry type first, then your details, their details, then one real connection.
+// First Connection · Free: your details, their details, then "What's the connection?", then one real connection.
 // No account needed to see it; saving it asks for one and carries the result through signup.
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import BirthForm from "./BirthForm";
-import WhoIsThis from "./WhoIsThis";
 import { typeLabel } from "@/lib/relationship";
 import { decodeBirth } from "@/lib/freechart";
 
@@ -15,16 +14,6 @@ const KEY = "vp_first_connection";
 
 /** `fullCta`/`fullHref`/`offerNote`: the one upgrade button and its one-line offer, shown once below the form or result */
 export default function FirstConnection({ signedIn, fullCta, fullHref, offerNote }: { signedIn: boolean; fullCta: string; fullHref: string; offerNote: string }) {
-  // The type comes first; nothing is selected to start
-  const [who, setWho] = useState<string | null>(null);
-  const [typed, setTyped] = useState(false);
-  // Emily's example is always Platonic: when it opens, this picker switches to Platonic too
-  useEffect(() => {
-    const on = (e: Event) => setWho((e as CustomEvent).detail === "romantic" ? "romantic" : "platonic");
-    window.addEventListener("vp:synastry-type", on);
-    return () => window.removeEventListener("vp:synastry-type", on);
-  }, []);
-  const [err, setErr] = useState("");
   const [fromChart, setFromChart] = useState(false);
   const [draft, setDraft] = useState<Record<string, any> | null>(null); // "Edit" reopens the form with these filled in
   const [me, setMe] = useState<Record<string, unknown> | null>(null);
@@ -60,20 +49,11 @@ export default function FirstConnection({ signedIn, fullCta, fullHref, offerNote
     setSaving(false); setMsg(j.error ?? "That didn't save. Try again.");
   }
 
-  if (!typed) return (
-    <div className="who-first">
-      <WhoIsThis value={who} heading="What type of synastry?" onChange={v => { setWho(v); setErr(""); }} />
-      {err && <p className="error" role="alert">{err}</p>}
-      {fromChart && me && <p className="hint">Your chart is ready to compare: {String(me.name || "you")} · {String(me.birth_date)}{me.birth_time ? "" : " · birth time unknown"}.</p>}
-      <button type="button" className="btn hot-pink" onClick={() => (who ? setTyped(true) : setErr("Choose Platonic or Romantic first."))}>Continue</button>
-      {upgrade}
-    </div>
-  );
   if (res?.result) {
     const r = res.result;
     return (
       <div className="fc-result" aria-live="polite">
-        <p className="type-label">{typeLabel(r.relationship ?? who)}</p>
+        <p className="type-label">{typeLabel(r.relationship)}</p>
         <p className="fc-names">{r.you === "You" ? "You" : r.you} + {r.them}</p>
         <p className="fc-kicker">✦ Your first connection{res.used ? " (already revealed on this account)" : ""}</p>
         <h3>{r.you === "You" ? "Your" : `${r.you}'s`} {r.yourPoint} {r.aspect} {r.them}&apos;s {r.theirPoint}</h3>
@@ -90,12 +70,16 @@ export default function FirstConnection({ signedIn, fullCta, fullHref, offerNote
     <div className="founder-form">
       {res?.none && <p className="notice">No single contact stood out clearly between these two charts. Try adding a birth time.</p>}
       {!me ? (
-        <><p className="who-summary">{typeLabel(who)} <button type="button" className="linklike" onClick={() => setTyped(false)}>Change</button></p><h3>Your birth details</h3><BirthForm key="me" endpoint="" submitLabel="Next: their details" initial={draft ?? undefined} onCollect={setMe} /></>
+        <>
+          <h3>Your birth details</h3>
+          {fromChart && <p className="hint">Your chart is ready to compare. Check the details below.</p>}
+          <BirthForm key="me" endpoint="" submitLabel="Next: their details" initial={draft ?? undefined} onCollect={setMe} />
+        </>
       ) : (
         <>
-          <p className="who-summary">{typeLabel(who)} · You: {String(me.name || "you")} · {String(me.birth_date)}{me.birth_time ? "" : " · time unknown"} <button type="button" className="linklike" onClick={() => { setDraft(me); setMe(null); setFromChart(false); }}>Edit</button></p>
+          <p className="who-summary">You: {String(me.name || "you")} · {String(me.birth_date)}{me.birth_time ? "" : " · time unknown"} <button type="button" className="linklike" onClick={() => { setDraft(me); setMe(null); setFromChart(false); }}>Edit</button></p>
           <h3>Their birth details</h3>
-          <BirthForm key="them" endpoint="/api/free/reveal" askWho initialWho={who} theirs nameLabel="Their name" submitLabel="Reveal my first connection · Free"
+          <BirthForm key="them" endpoint="/api/free/reveal" askConnection theirs nameLabel="Their name" submitLabel="Choose the connection · Free"
             extra={{ me: JSON.stringify(me) }} onResult={j => setRes(j)} />
         </>
       )}

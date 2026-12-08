@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { currentUser, supabaseAdmin } from "@/lib/supabase";
 import { parseBirth } from "@/lib/validate";
 import { SAVED_FRIENDS_MAX } from "@/lib/friends";
-import { normalizeWho } from "@/lib/relationship";
+import { connectionOf } from "@/lib/relationship";
 
 /** Save a friend's birth details to the signed-in member's account, or update one (when `id` is sent).
  *  Saving never starts or charges for a reading. Every query is limited to the member's own rows. */
@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const parsed = parseBirth(body);
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
-  const relationship = normalizeWho(body.relationship) ?? "platonic";
+  const relationship = connectionOf(body.relationship) ?? "friends"; // saving a person is not a run: the stored label only
   const db = supabaseAdmin();
   if (typeof body.id === "string" && body.id) {
     const { data: row } = await db.from("people").update({ relationship, ...parsed.value })

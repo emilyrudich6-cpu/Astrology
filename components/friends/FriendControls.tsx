@@ -2,7 +2,8 @@
 // The small interactive parts of Friends: invite link, accepting, per-friend permissions, removing, and comparing.
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import WhoIsThis from "../WhoIsThis";
+import RelationshipSheet from "../RelationshipSheet";
+import type { Connection } from "@/lib/relationship";
 
 async function post(body: object): Promise<{ ok?: boolean; url?: string; error?: string }> {
   const r = await fetch("/api/friendships", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -69,23 +70,23 @@ export function RemoveFriend({ friendId, name }: { friendId: string; name: strin
   );
 }
 
-/** Chart comparison with a friend (members): the relationship question, then it opens. Nothing is charged. */
+/** Chart comparison with a friend (members): one tap opens "What's the connection?", and the pick starts it. Nothing is charged. */
 export function FriendFullSynastry({ friendId, label }: { friendId: string; label: string }) {
-  const [who, setWho] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sheet, setSheet] = useState(false);
   const [err, setErr] = useState("");
+  async function start(relationship: Connection) {
+    setSheet(false); setBusy(true); setErr("");
+    const r = await fetch("/api/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ product: "synastry", friend_account_id: friendId, relationship }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : {};
+    if (j.url) { location.href = j.url; return; }
+    setBusy(false); setErr(j.error ?? "Couldn't start it. Try again.");
+  }
   return (
     <div className="who-wrap">
-      <WhoIsThis value={who} onChange={v => { setWho(v); setErr(""); }} disabled={busy} />
+      <button type="button" className="btn primary hot-pink" disabled={busy} onClick={() => setSheet(true)}>{busy ? "Starting…" : label}</button>
       {err && <p className="error" role="alert">{err}</p>}
-      <button type="button" className="btn primary hot-pink" disabled={busy} onClick={async () => {
-        if (!who) { setErr("Choose Platonic or Romantic first."); return; }
-        setBusy(true);
-        const r = await fetch("/api/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ product: "synastry", friend_account_id: friendId, relationship: who }) }).catch(() => null);
-        const j = r ? await r.json().catch(() => ({})) : {};
-        if (j.url) { location.href = j.url; return; }
-        setBusy(false); setErr(j.error ?? "Couldn't start it. Try again.");
-      }}>{busy ? "Starting…" : label}</button>
+      <RelationshipSheet open={sheet} onPick={start} onClose={() => setSheet(false)} />
     </div>
   );
 }

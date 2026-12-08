@@ -3,7 +3,6 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { currentUser, supabaseAdmin } from "@/lib/supabase";
 import { offer, OfferKey } from "@/lib/offers";
-import { normalizeWho } from "@/lib/relationship";
 import { isSubscriber } from "@/lib/friendships";
 import OfferSummary from "@/components/OfferSummary";
 import BirthForm from "@/components/BirthForm";
@@ -78,14 +77,14 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
             <div className="buy-pair">
               <h2 style={{ fontSize: "var(--step-1)" }}>{profile.name || "You"} and {friend.name}</h2>
               <p className="hint">{friend.name}: born {friend.birth_date}{friend.birth_time ? ` at ${friend.birth_time}` : ", birth time unknown"}{friend.birth_place ? `, ${friend.birth_place}` : ""}. From your Saved Friends.</p>
-              <CompareStart friendId={friend.id} label={cta} initialWho={normalizeWho(friend.relationship)} />
+              <CompareStart friendId={friend.id} label={cta} />
               <p className="hint"><Link href="/buy/synastry">Compare with someone else instead</Link></p>
             </div>
           ) : (
             <>
               {friendId && <div className="notice">We couldn&apos;t find that saved friend, so enter their details below.</div>}
               <h2 style={{ fontSize: "var(--step-1)" }}>Their birth details</h2>
-              <BirthForm endpoint="/api/buy" extra={{ product: "synastry" }} askWho whoHeading="Platonic or romantic?" theirs nameLabel="Their name" submitLabel={cta} />
+              <BirthForm endpoint="/api/buy" extra={{ product: "synastry" }} askConnection theirs nameLabel="Their name" submitLabel={cta} />
             </>
           )}
         </>

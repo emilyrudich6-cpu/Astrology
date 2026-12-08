@@ -2,7 +2,8 @@
 // Saved Friends: add, edit and remove private birth profiles, see both Big Threes side by side, and open the
 // existing synastry flow with both people filled in. Deep Dive uses its monthly readings; everyone else checks out.
 import { useState } from "react";
-import WhoIsThis from "./WhoIsThis";
+import RelationshipSheet from "./RelationshipSheet";
+import { connectionLabel, type Connection } from "@/lib/relationship";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BirthForm from "./BirthForm";
@@ -23,25 +24,23 @@ export default function SavedFriends({ friends, me, myName, max, plan, price }: 
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
-  const [asking, setAsking] = useState<string | null>(null); // "Who is this to you?" is showing for this friend
-  const [who, setWho] = useState<string | null>(null);
+  const [asking, setAsking] = useState<string | null>(null); // "What's the connection?" is open for this friend
   const router = useRouter();
 
-  async function buyExtra(id: string) {
+  async function buyExtra(id: string, relationship: Connection) {
     setMsg("Opening secure checkout…");
-    const r = await fetch("/api/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ product: "extra", person_id: id, relationship: who }) }).catch(() => null);
+    const r = await fetch("/api/buy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ product: "extra", person_id: id, relationship }) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
     if (j.url) { location.href = j.url; return; }
     setBusy(null); setMsg(j.error ?? "Checkout didn't open. Try again.");
   }
   // Deep Dive: one of this month's included readings, or an extra one at the member price
-  async function compareIncluded(f: Friend) {
-    if (!who) { setMsg("Choose Platonic or Romantic first."); return; }
+  async function compareIncluded(f: Friend, relationship: Connection) {
     setBusy(f.id); setMsg("");
-    if (plan!.remaining <= 0) return buyExtra(f.id);
-    const r = await fetch("/api/people/read", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: f.id, relationship: who }) }).catch(() => null);
+    if (plan!.remaining <= 0) return buyExtra(f.id, relationship);
+    const r = await fetch("/api/people/read", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: f.id, relationship }) }).catch(() => null);
     const j = r ? await r.json().catch(() => ({})) : {};
-    if (j.needsExtra) return buyExtra(f.id);
+    if (j.needsExtra) return buyExtra(f.id, relationship);
     setBusy(null);
     if (!r?.ok) { setMsg(j.error ?? "That didn't start. Try again."); return; }
     setMsg(`Your synastry chart with ${f.name} is being written. It'll appear in My Charts in a minute or two.`);
@@ -69,7 +68,7 @@ export default function SavedFriends({ friends, me, myName, max, plan, price }: 
         <div key={f.id} className="friend-card" data-friend={f.name}>
           <div className="friend-head">
             <h4>{f.name}</h4>
-            <span className="hint">{f.relationship}</span>
+            <span className="hint">{connectionLabel(f.relationship)}</span>
           </div>
           <table className="pair3" aria-label={`Your Big Three together: ${myName} and ${f.name}`}>
             <caption>Your Big Three together</caption>
@@ -83,16 +82,13 @@ export default function SavedFriends({ friends, me, myName, max, plan, price }: 
           {(Array.isArray(f.big3.moon) || Array.isArray(me.moon)) && <p className="hint">The Moon changed sign that day, so without a birth time it could be either.</p>}
           <div className="friend-actions">
             {plan
-              ? asking !== f.id && <button type="button" className={plan.remaining > 0 ? "btn primary" : "btn primary hot-pink"} onClick={() => { setAsking(f.id); setWho(null); setMsg(""); }}>{plan.remaining > 0 ? "Compare charts" : `Compare charts, ${plan.extraPrice}`}</button>
+              ? asking !== f.id && <button type="button" className={plan.remaining > 0 ? "btn primary" : "btn primary hot-pink"} onClick={() => { setAsking(f.id); setMsg(""); }}>{plan.remaining > 0 ? "Compare charts" : `Compare charts, ${plan.extraPrice}`}</button>
               : <Link className="btn primary hot-pink" href={`/buy/synastry?friend=${f.id}`}>Compare charts</Link>}
             <button type="button" className="linklike" onClick={() => { setEditing(f.id); setAdding(false); }}>Edit</button>
             <button type="button" className="linklike" disabled={busy === f.id} onClick={() => remove(f)} aria-label={`Remove ${f.name}`}>Remove</button>
           </div>
-          {plan && asking === f.id && (
-            <div className="who-wrap">
-              <WhoIsThis value={who} onChange={v => { setWho(v); setMsg(""); }} disabled={busy === f.id} />
-              <button type="button" className={plan.remaining > 0 ? "btn primary" : "btn primary hot-pink"} disabled={busy === f.id} onClick={() => compareIncluded(f)}>{busy === f.id ? "Starting…" : plan.remaining > 0 ? "Start our chart" : `Start our chart, ${plan.extraPrice}`}</button>
-            </div>
+          {plan && (
+            <RelationshipSheet open={asking === f.id} onPick={rel => { setAsking(null); compareIncluded(f, rel); }} onClose={() => setAsking(null)} />
           )}
           {!plan && <p className="hint">Compare charts opens your chart comparison for you two: {price === "Free" ? "free, one per account, no card needed" : ``}.</p>}
         </div>

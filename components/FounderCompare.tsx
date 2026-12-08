@@ -15,8 +15,8 @@ const ROWS: [string, keyof Profile][] = [["Sun", "sun"], ["Moon", "moon"], ["Ris
 export default function FounderCompare({ fullCta }: { fullCta: string }) {
   const [open, setOpenState] = useState(false);
   const [res, setRes] = useState<Preview | null>(null);
-  // Opening Emily's example makes the page's synastry type Platonic, even if Romantic was picked above
-  const setOpen = (v: boolean) => { setOpenState(v); if (v) window.dispatchEvent(new CustomEvent("vp:synastry-type", { detail: "platonic" })); };
+  // Emily's example is always platonic and has no connection picker: opening it only shows the form
+  const setOpen = (v: boolean) => setOpenState(v);
   // Opened from a link (e.g. the homepage): /synastry?emily=1#founder
   useEffect(() => {
     if (new URLSearchParams(location.search).get("emily") === "1" || location.hash === "#founder") {

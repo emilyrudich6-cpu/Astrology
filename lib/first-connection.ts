@@ -3,7 +3,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { parseBirth } from "./validate";
 import { firstConnection, Person } from "./destiny";
-import { isWho, normalizeWho } from "./relationship";
+import { connectionOf, isRomanticLens } from "./relationship";
 
 const secret = () => process.env.CRON_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "vertex-point";
 const sign = (s: string) => createHmac("sha256", secret()).update(s).digest("base64url");
@@ -20,7 +20,7 @@ export function toPeople(input: RevealInput): { me: Person; them: Person; theirR
 }
 
 export function reveal(input: RevealInput): RevealResult | null | { error: string } {
-  if (!isWho(input.relationship)) return { error: "Choose Platonic or Romantic first." };
+  if (!connectionOf(input.relationship)) return { error: "Choose what kind of connection this is first." };
   const p = toPeople(input);
   if ("error" in p) return p;
   return revealBetween(p.me, p.them, input.relationship);
@@ -31,12 +31,16 @@ export function reveal(input: RevealInput): RevealResult | null | { error: strin
 export function revealBetween(me: Person, them: Person, relationship: string): RevealResult | null {
   const c = firstConnection(me, them);
   if (!c) return null;
-  // The chosen type shapes the interpretation: "you two" for platonic; wording that fits a crush or a partner for romantic
+  // The chosen connection shapes the interpretation: a romantic lens for dating and crush, a working or family lens otherwise
   const easy = ["trine", "sextile"].includes(c.aspect) || (c.aspect === "conjunct" && !["Mars", "Saturn", "Pluto", "Uranus"].includes(c.you) && !["Mars", "Saturn", "Pluto", "Uranus"].includes(c.them));
-  const type = normalizeWho(relationship) ?? "platonic";
-  const close = type === "romantic"
+  const type = connectionOf(relationship) ?? "friends";
+  const close = isRomanticLens(type)
     ? (easy ? " Romantically, it's part of the natural pull between you." : " Romantically, it's a spark that can feel like friction, and it keeps things interesting.")
-    : (easy ? " For you two, as friends or family, it's an easy thread you can count on." : " For you two, as friends or family, it's where you learn to give each other room.");
+    : type === "business"
+      ? (easy ? " At work, it's an easy rhythm you can count on." : " At work, it's where you learn to split decisions and give each other room.")
+      : type === "family"
+        ? (easy ? " In your family, it's an easy thread you can count on." : " In your family, it's where you learn to give each other room.")
+        : (easy ? " For you two, as friends, it's an easy thread you can count on." : " For you two, as friends, it's where you learn to give each other room.");
   return { you: me.name, them: them.name, aspect: c.aspect, yourPoint: c.you, theirPoint: c.them, orbText: c.orbText, line: c.line + close,
     relationship: type, approximate: !me.birth.time || !them.birth.time };
 }

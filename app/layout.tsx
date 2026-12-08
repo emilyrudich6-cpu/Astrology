@@ -7,6 +7,7 @@ import BrandLine from "@/components/BrandLine";
 import AuthHashHandler from "@/components/AuthHashHandler";
 import SiteAnalytics from "@/components/SiteAnalytics";
 import TzCookie from "@/components/TzCookie";
+import SiteNav from "@/components/SiteNav";
 
 export const metadata: Metadata = {
   title: { default: "Vertex Point · Birth Charts & Synastry", template: "%s" },
@@ -34,19 +35,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <header className="wrap top">
           <Link href="/" className="brand">{BRAND.name}</Link>
           <BrandLine text={BRAND.tagline} />
-          <nav className="nav" aria-label="Main">
-            <Link href="/plans" className="plans">Plans</Link>
-            <Link href="/today">Today</Link>
-            {user ? (
-              <>
-                <Link href="/friends">Friends</Link>
-                {isAdmin(user.email) && <Link href="/admin">Admin</Link>}
-                <Link href="/dashboard">My Charts</Link>
-              </>
-            ) : (
-              <Link href="/login?mode=signin">Sign in</Link>
-            )}
-          </nav>
+          <SiteNav signedIn={!!user} admin={!!user && isAdmin(user.email)} />
         </header>
         <main>{children}</main>
         <footer className="foot">
