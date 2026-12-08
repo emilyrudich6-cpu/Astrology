@@ -20,7 +20,7 @@ export default function FounderCompare({ fullCta, fullHref }: { fullCta: string;
   // "See an example" → a separate, always-platonic flow with Emily's chart already in (no type picker)
   if (!open) return (
     <div className="founder-teaser">
-      <button type="button" className="linklike founder-link" onClick={() => setOpen(true)}>See an example</button>
+      <button type="button" className="linklike founder-link" onClick={() => setOpen(true)}>See an example with Emily’s chart</button>
     </div>
   );
   if (!res) return (
