@@ -39,7 +39,7 @@ export default function PeopleCharts({ pinned, others, hidden, prefs }: { pinned
       {g.comparisons.length ? (
         <ul className="person-comparisons">{g.comparisons.map(c => (
           <li key={c.id}>
-            <Link href={c.href ?? `/reading/${c.id}`}><span className="t">{c.mode} Synastry{c.href ? " · free first connection" : ""}</span><span className="d">{day(c.delivered)}</span></Link>
+            <Link href={c.href ?? `/reading/${c.id}`}><span className="t">{c.mode}{c.href ? " · free first connection" : ""}</span><span className="d">{day(c.delivered)}</span></Link>
             {!c.href && (
               <p className="person-extras">
                 <Link href={`/reading/${c.id}#syn-stars`}>Shared fixed stars</Link>

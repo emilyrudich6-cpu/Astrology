@@ -7,6 +7,7 @@ import { angDist } from "./engine/core";
 import { compareAccess } from "./friendships";
 import { natalContextAllowed } from "./natal-context-server";
 import { sharedStars, type SharedStarGroup } from "./fixed-stars";
+import { isRomanticLens } from "./relationship";
 
 export interface StarOverlay { groups: SharedStarGroup[]; nameA: string; nameB: string; romantic: boolean; privateB: boolean }
 
@@ -17,7 +18,8 @@ function wheelMatches(wheel: { planets: { name: string; lon: number }[] } | unde
   return wheel.planets.every(p => fresh[p.name] != null && angDist(fresh[p.name], p.lon) < 0.01);
 }
 
-export const isRomantic = (rel: string | undefined) => /romantic|partner|crush|ex/.test(rel ?? "");
+// Romantic lens = dating and crush only. The old pattern matched "partner", so business partners read as romantic.
+export const isRomantic = (rel: string | undefined) => isRomanticLens(rel);
 
 export function overlayFromBirths(a: BirthData, b: BirthData, relationship: string, privateB: boolean): StarOverlay {
   return { groups: sharedStars(a, b), nameA: a.name, nameB: b.name, romantic: isRomantic(relationship), privateB };

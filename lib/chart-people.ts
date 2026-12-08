@@ -2,9 +2,11 @@
 // account), with the viewer's own pin / hide choices. Pure database reads and writes: no AI generation.
 import { supabaseAdmin } from "./supabase";
 import { displayTitle } from "./reading-status";
+import { typeLabel } from "./relationship";
 
 export type PersonKey = `person:${string}` | `friend:${string}`;
-export interface Comparison { id: string; title: string; mode: "Romantic" | "Platonic"; delivered: string; notes: number; href?: string }
+/** mode is the connection's label, e.g. "Friends Synastry" or "Romantic Synastry" (old saves keep their labels) */
+export interface Comparison { id: string; title: string; mode: string; delivered: string; notes: number; href?: string }
 export interface PersonGroup { key: PersonKey; name: string; kind: "saved" | "friend"; pinned: boolean; pinnedAt: string | null; hidden: boolean; comparisons: Comparison[] }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -12,7 +14,7 @@ export const parseKey = (k: unknown): { kind: "person" | "friend"; id: string } 
   const m = typeof k === "string" ? k.match(/^(person|friend):(.+)$/) : null;
   return m && UUID.test(m[2]) ? { kind: m[1] as "person" | "friend", id: m[2].toLowerCase() } : null;
 };
-const modeOf = (rel: string | null | undefined): "Romantic" | "Platonic" => (/romantic|partner|crush|ex/.test(rel ?? "") ? "Romantic" : "Platonic");
+const modeOf = (rel: string | null | undefined): string => typeLabel(rel ?? undefined);
 
 /** Order: pinned first (most recently pinned on top), then everyone else by their latest comparison. Hidden people go
  *  to their own list. Two people with the same name are separate because the key is their id. */

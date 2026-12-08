@@ -90,8 +90,8 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
         <h1>Synastry</h1>
         <p className="support">Overlay your birth chart with someone else&apos;s to see how your astrological placements interact. Try it with a friend, a crush, or a partner.</p>
         <div className="duo-cta bubble" id="first">
-          {/* The real picker comes first: Platonic or Romantic, then birth details */}
-          <p className="hint"><strong>Where do you two click?</strong> Free: see one real connection between your two charts, with what it means. No account needed.</p>
+          {/* Birth details first; then the five-choice connection sheet opens */}
+          <p className="hint"><strong>Where do you two click?</strong> Free preview: one real connection between your two charts, with what it means. No account needed for the preview.</p>
           {/* One upgrade button and one offer line, drawn by the form itself so it never repeats under a result */}
           <FirstConnection signedIn={signedIn} fullCta={ctaLabel} fullHref={`/login?next=${encodeURIComponent("/buy/synastry")}`} offerNote={offerNote} />
           <p className="member-link"><Link href="/plans">Or join {TIERS.deep.label}: chart comparisons and Fate Markers with every friend who shares theirs.</Link></p>

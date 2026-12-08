@@ -11,7 +11,7 @@ export interface Offer { key: OfferKey; label: string; price: string; priceLine:
 
 const FREE_SYNASTRY = {
   label: "Free Chart Comparison", cta: "Compare two charts", price: "Free",
-  blurb: "Enter two sets of birth details, choose Platonic or Romantic, and get the full chart comparison: both perspectives, easy dynamics, friction points, your strongest contacts and house overlays. One per account, saved for good.",
+  blurb: "Enter two sets of birth details, choose the kind of connection (romantic, crush, friends, business or family), and get the full chart comparison: both perspectives, easy dynamics, friction points, your strongest contacts and house overlays. One per account, saved for good.",
 };
 
 /** The offers in the order they're shown: the two free charts, then the membership */
@@ -51,7 +51,7 @@ export async function viewerPrice(k: "synastry" | "deepdive", userId: string | n
   const used = !!userId && live && !available;
   const cta = k === "deepdive" && (available || (!userId && live)) ? LAUNCH_DEEPDIVE.cta : o.cta;
   const note = !live ? null
-    : !userId ? "Free · account required"
+    : !userId ? (k === "synastry" ? "Free · sign in to get the full comparison" : "Free · account required")
     : available ? "Free · one per account"
     : null;
   const priceLine = used ? "Used" : o.price;

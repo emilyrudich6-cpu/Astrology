@@ -44,7 +44,7 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
   return (
     <section className="narrow" style={{ padding: "36px 22px 90px", maxWidth: 560 }}>
       <h1 style={{ fontSize: "var(--step-3)" }}>{o.label}</h1>
-      <OfferSummary offer={{ ...o, priceLine: freeDD || freeSyn ? "Free" : o.priceLine }} step={withEmily ? `${EMILY_NAME}'s chart is already in, so the comparison is written for you right away. No card needed.` : freeDD ? "It's written for you right away from your saved birth details. No card needed." : freeSyn ? "Enter two sets of birth details and choose Platonic or Romantic. It's written for you right away. No card needed." : "Your free chart comparison is used. See the notes below."} />
+      <OfferSummary offer={{ ...o, priceLine: freeDD || freeSyn ? "Free" : o.priceLine }} step={withEmily ? `${EMILY_NAME}'s chart is already in, so the comparison is written for you right away. No card needed.` : freeDD ? "It's written for you right away from your saved birth details. No card needed." : freeSyn ? "Enter two sets of birth details and choose the kind of connection. It's written for you right away. No card needed." : "Your free chart comparison is used. See the notes below."} />
       {freeDD && <div className="notice" role="status"><strong>Free:</strong> your full natal chart is free. One per account. No card needed.</div>}
       {freeSyn && <div className="notice" role="status"><strong>Free:</strong> your chart comparison is free. One per account. No card needed.</div>}
       {/* A Deep Dive is always written for the signed-in account's own chart */}
