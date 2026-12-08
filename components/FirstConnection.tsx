@@ -1,6 +1,6 @@
 "use client";
 // Synastry on /synastry: choose the relationship (one tap opens the birth details), enter both people's details, then
-// "Get the Full Tea" opens the full comparison. Comparing is free and unlimited, signed in or not. Saving to My Charts is
+// "Get the Tea" opens the full comparison. Comparing is free and unlimited, signed in or not. Saving to My Charts is
 // a membership feature: members save directly; everyone else is offered Vertex Point Monthly first.
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -153,7 +153,7 @@ export default function FirstConnection({ signedIn }: { signedIn: boolean }) {
       )}
       <div hidden={!relationship || picking || !me}>
         <h3>Their birth details</h3>
-        <BirthForm key={`them${themKey}`} endpoint="" theirs nameLabel="Their name" submitLabel={busy ? "Comparing…" : "Get the Full Tea"} onCollect={d => void compare(d)} />
+        <BirthForm key={`them${themKey}`} endpoint="" theirs nameLabel="Their name" submitLabel={busy ? "Comparing…" : "Get the Tea"} onCollect={d => void compare(d)} />
       </div>
       {err && <p className="error" role="alert">{err}</p>}
     </div>
