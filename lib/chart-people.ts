@@ -54,7 +54,7 @@ export async function peopleFor(userId: string, readings: { id: string; kind: st
     const person = r.person_id ? [...(people ?? []), ...(saved ?? [])].find(p => p.id === r.person_id) : null;
     const g = r.friend_id ? ensure(`friend:${r.friend_id}`, friends?.find(f => f.id === r.friend_id)?.name ?? "Your friend", "friend")
       : ensure(`person:${r.person_id}`, person?.name ?? "Someone", "saved");
-    g.comparisons.push({ id: r.id, title: displayTitle(r as any), mode: modeOf(r.friend_id ? r.relationship : person?.relationship ?? r.relationship), delivered: r.delivered_at!, notes: noteCount.get(r.id) ?? 0 });
+    g.comparisons.push({ id: r.id, title: displayTitle(r as any), mode: modeOf(r.relationship ?? person?.relationship), delivered: r.delivered_at!, notes: noteCount.get(r.id) ?? 0 });
   }
   // A saved free First Connection is a comparison under the person it was with; it reopens on its own page
   const { data: reveals } = await db.from("first_reveals").select("result,person_id,created_at").eq("user_id", userId);
