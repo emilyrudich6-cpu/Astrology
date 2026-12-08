@@ -8,7 +8,7 @@ import OfferSummary from "@/components/OfferSummary";
 import BirthForm from "@/components/BirthForm";
 import { BuyButton, CompareStart } from "@/components/BillingButtons";
 import { emilyReady, EMILY_NAME } from "@/lib/emily";
-import { freeSynastryAvailable, freeDeepDiveAvailable, LAUNCH_DEEPDIVE } from "@/lib/promo";
+import { freeSynastryAvailable, freeSynastryReadingId, freeDeepDiveAvailable, LAUNCH_DEEPDIVE } from "@/lib/promo";
 
 export const metadata: Metadata = { title: "Free charts · Vertex Point", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -31,6 +31,8 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
   if (!profile?.birth_date) redirect(`/onboarding?next=${encodeURIComponent(here)}`);
   const freeDD = product === "deepdive" && (await freeDeepDiveAvailable(user.id));
   const freeSyn = product === "synastry" && (await freeSynastryAvailable(user.id));
+  // Used already: the saved comparison is reopened, never offered again as a purchase
+  const savedSyn = product === "synastry" && !freeSyn && !withEmily ? await freeSynastryReadingId(user.id) : null;
   const cta = freeDD ? LAUNCH_DEEPDIVE.cta : o.cta;
   // One Deep Dive per account: anyone who already has theirs is sent to it
   const { data: mine } = product === "deepdive"
@@ -58,9 +60,10 @@ export default async function Buy({ params, searchParams }: { params: Promise<{ 
       ) : product === "deepdive" ? (
         freeDD ? <BuyButton product="deepdive" label={cta} />
           : <p>Your free full natal chart is already used. It&apos;s in <Link href="/dashboard">My Charts</Link>.</p>
-      ) : !freeSyn && !withEmily && !friend ? (
+      ) : !freeSyn && !withEmily ? (
         <>
-          <p>Your free chart comparison is already used. It&apos;s in <Link href="/dashboard">My Charts</Link>.</p>
+          <p>Your free chart comparison is already used.</p>
+          <p><Link className="btn" href={savedSyn ? `/reading/${savedSyn}` : "/dashboard"}>{savedSyn ? "Open my chart comparison" : "Open My Charts"}</Link></p>
           <p className="hint">{member ? <>Compare charts with friends who share theirs from <Link href="/friends">Friends</Link>.</> : <><Link href="/plans">Vertex Point Monthly</Link> adds chart comparisons with friends who share theirs.</>}</p>
         </>
       ) : (

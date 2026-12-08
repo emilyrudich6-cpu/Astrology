@@ -26,6 +26,13 @@ export async function freeSynastryAvailable(userId: string | null | undefined): 
   return !data;
 }
 
+/** The saved reading of this account's free comparison, once it has been used (null if it never was) */
+export async function freeSynastryReadingId(userId: string | null | undefined): Promise<string | null> {
+  if (!userId) return null;
+  const { data } = await supabaseAdmin().from("purchases").select("reading_id").eq("stripe_session_id", claimKey(userId)).maybeSingle();
+  return data?.reading_id ?? null;
+}
+
 /** Claims the free reading and creates it for this person. Returns the reading id, or null if the account
  *  has already used it (or the offer is over), so the caller can carry on to normal checkout. */
 export type SynastryTarget = string | { friendId: string; relationship: string; title: string };

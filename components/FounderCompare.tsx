@@ -12,7 +12,7 @@ type Preview = { relationship: string; you: Profile; founder: Profile; note: str
 
 const ROWS: [string, keyof Profile][] = [["Sun", "sun"], ["Moon", "moon"], ["Rising", "rising"], ["Venus", "venus"], ["Mars", "mars"]];
 
-export default function FounderCompare({ fullCta }: { fullCta: string }) {
+export default function FounderCompare({ fullCta, fullHref }: { fullCta: string; fullHref: string }) {
   const [open, setOpenState] = useState(false);
   const [res, setRes] = useState<Preview | null>(null);
   // Emily's example is always platonic and has no connection picker: opening it only shows the form
@@ -60,7 +60,7 @@ export default function FounderCompare({ fullCta }: { fullCta: string }) {
       {res.note.map((n, i) => <p key={i} className="hint">{n}</p>)}
       <p className="hint">A preview, for entertainment and self-reflection.</p>
       <div className="duo-cta">
-        <Link className="btn primary hot-pink" href={`/login?next=${encodeURIComponent("/buy/synastry")}`}>{fullCta}</Link>
+        <Link className="btn primary hot-pink" href={fullHref}>{fullCta}</Link>
         <p className="hint"><button type="button" className="linklike" onClick={() => setRes(null)}>Change my answer</button></p>
       </div>
     </div>
