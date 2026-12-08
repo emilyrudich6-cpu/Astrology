@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { BRAND, TIERS, MONTHLY_TERMS } from "@/lib/config";
-import { FREE_OFFERS, MONTHLY, viewerPrice } from "@/lib/offers";
+import { BRAND } from "@/lib/config";
+import { FREE_OFFERS, viewerPrice } from "@/lib/offers";
 import { currentUser } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Charts & Plans" };
@@ -36,14 +36,6 @@ export default async function Plans() {
           })}
         </ul>
       </div>
-      <details className="plan-card plan-monthly plan-monthly-row">
-        <summary>{MONTHLY.label}</summary>
-        <div className="plan-main">
-          <ul className="doc-list plan-perks">{TIERS.deep.perks.map(x => <li key={x}>{x}</li>)}</ul>
-          <p className="hint">{MONTHLY_TERMS}</p>
-        </div>
-        <Link className="btn small hot-pink monthly-cta" href={`/login?next=${encodeURIComponent(MONTHLY.path)}`}>Join Vertex Point Monthly · {MONTHLY.priceLine}</Link>
-      </details>
       <p className="hint" style={{ marginTop: 18 }}>Your birth chart is always free, no account needed: <Link href="/chart">get my free chart</Link>. {BRAND.name} is for entertainment and self-reflection.</p>
     </section>
   );

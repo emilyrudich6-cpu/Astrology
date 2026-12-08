@@ -140,13 +140,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </div>
         )}
         {bought === "audio" && AUDIO_DELIVERY_NOTE && <div className="notice" role="status">Your Personal Chart Podcast is preordered. {AUDIO_DELIVERY_NOTE}</div>}
-        {wantPlan && TIERS[wantPlan].forSale && profile.tier === "free" && can.deep && (
-          <div className="panel">
-            <h3>Finish joining {TIERS[wantPlan].label}</h3>
-            <OfferSummary offer={offer("deep")} step="Pay securely with Stripe. Cancel any time." />
-            <CheckoutButton tier={wantPlan} label={`Join monthly, ${monthly}`} />
-          </div>
-        )}
 
         {askShare && <SharePrompt inviter={askShare.inviter} />}
         <h2 id="readings">My Charts</h2>
@@ -154,7 +147,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         {bonusUntil && (
           <div className="notice">
             Your Compatibility reading came with a free month of timeline readings, until {fmt(bonusUntil.toISOString())}. It's included once, with your first Compatibility reading.
-            {can.deep && <> Want it every month? <a href="/dashboard?plan=deep">Join monthly, {monthly}</a></>}
+           
           </div>
         )}
         {cards.map(c => (
