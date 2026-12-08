@@ -68,8 +68,8 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
   const v = await viewerPrice("synastry", user?.id);
   const free = v.free;
   const ctaLabel = `GET THE FULL TEA · ${v.priceLine}`;
-  const offerNote = v.free ? `${v.note}. No card needed. Regular price ${offer.price} per pair, paid once, saved for good.`
-    : v.note ? `${v.note}. Regular price ${offer.price} per pair, paid once, saved for good.`
+  const offerNote = v.free ? `${v.note}. No card needed.`
+    : v.note ? `${v.note}.`
     : `${offer.price} per pair, paid once, and your chart stays saved so you can revisit it anytime.`;
   // The full example is the real report, written once and saved; until then the short example shows
   const doc = await exampleDoc();

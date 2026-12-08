@@ -35,7 +35,7 @@ export default async function Home() {
             )}
             <div className="hero-cta">
               <Link className="btn hot-pink outlined btn-script hero-offer" href={comparisonHref}>Compare Two Charts</Link>
-              <p className="vp-action-detail">Enter two sets of birth details to explore your chemistry in friendship or romance.</p>
+              <p className="vp-action-detail">Explore your connection with a date, a crush, a friend, a business partner, or a family member.</p>
               {note(syn.note)}
             </div>
             <p className="vp-eligibility">One full natal chart and one chart comparison free per account.</p>
