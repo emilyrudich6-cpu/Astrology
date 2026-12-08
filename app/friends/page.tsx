@@ -6,15 +6,16 @@ import { birthFromRow } from "@/lib/pipeline";
 import { listFriends, getInviteCode, friendInviteLink, isSubscriber, pairTodayAllowed, compareAccess } from "@/lib/friendships";
 import { fateBoard, type FateBoard, type FateEntry } from "@/lib/fate-board";
 import { FEATURES } from "@/lib/features";
-import { TIERS, Tier, ONE_TIME } from "@/lib/config";
+import { TIERS, Tier, ONE_TIME, MONTHLY_TERMS } from "@/lib/config";
 import { bigThree, SAVED_FRIENDS_MAX } from "@/lib/friends";
 import { currentOffer } from "@/lib/stripe";
-import { viewerPrice } from "@/lib/offers";
+import { viewerPrice, MONTHLY } from "@/lib/offers";
 import { planUsedThisMonth, allowanceStart } from "@/lib/quota";
 import { natalChart } from "@/lib/engine/natal";
 import { memberPerks } from "@/lib/plans";
 import { localDay, pairTodayLine } from "@/lib/today";
 import SavedFriends from "@/components/SavedFriends";
+import MemberFeature from "@/components/MemberFeature";
 import { PermissionToggle } from "@/components/friends/FriendControls";
 import InviteFriends from "@/components/friends/InviteFriends";
 
@@ -29,6 +30,7 @@ export default async function Friends() {
   const { data: profile } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle();
   if (!profile?.birth_date) redirect(`/onboarding?next=${encodeURIComponent("/friends")}`);
   const member = isSubscriber(profile.tier);
+  const memberOffer = { joinPath: MONTHLY.path, price: `${TIERS.deep.price.replace(" / ", "/")}`, terms: MONTHLY_TERMS, perks: TIERS.deep.perks };
   const synView = await viewerPrice("synastry", user.id); // the same Free-or-price rule checkout uses
   const [code, friends] = await Promise.all([getInviteCode(user.id), listFriends(user.id)]);
 
@@ -129,7 +131,10 @@ export default async function Friends() {
             )}
           </div>
         ))}
-        {!member && <p className="hint">With {TIERS.deep.label} ({TIERS.deep.price.replace(" / ", "/")}): chart comparisons, Fate Markers and Friend Weather with every friend who shares theirs. Adding and saving friends is free. Cancel any time.</p>}
+        {!member && (
+          <p className="hint">With {TIERS.deep.label} ({TIERS.deep.price.replace(" / ", "/")}), tap to see:{" "}
+            <MemberFeature feature="chart comparisons" label="chart comparisons" {...memberOffer} />, <MemberFeature feature="Fate Markers" label="Fate Markers" {...memberOffer} />, and <MemberFeature feature="Friend Weather" label="Friend Weather" {...memberOffer} /> with every friend who shares theirs. Adding and saving friends is free. Cancel any time.</p>
+        )}
       </section>
 
       <section className="narrow" id="saved" aria-labelledby="saved-heading" style={{ maxWidth: 620 }}>

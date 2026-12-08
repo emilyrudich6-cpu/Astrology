@@ -195,10 +195,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <section className="panel" id="friends" style={{ marginTop: 32 }}>
           <h3>Free Chart Comparison</h3>
           <p className="hint">{ONE_TIME.synastry.blurb} <Link href="/synastry?example=1#example">See an example</Link></p>
-          {synView.note && <p className="hint"><mark className="marker">{synView.note}</mark></p>}
           {/* Friends (invites, permissions, chart comparisons and saved charts) live in one place */}
           <p><Link className="btn" href="/friends">Open Friends</Link></p>
-          <p className="hint">Invite friends, choose who can compare charts with you{friends.length ? `, and see your ${friends.length} saved chart${friends.length === 1 ? "" : "s"}` : ""}. {TIERS.deep.label} adds chart comparisons and Fate Markers with the friends who share their charts.</p>
+          <p className="hint">Invite friends, choose who can compare charts with you{friends.length ? `, and see your ${friends.length} saved chart${friends.length === 1 ? "" : "s"}` : ""}.</p>
         </section>
 
         {!hasDeepDive && (
@@ -234,6 +233,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </section>
         )}
 
+        {profile.tier !== "free" && (
         <section className="panel plan-monthly-card" id="monthly">
           <h3>{TIERS.deep.label}</h3>
           {profile.tier === "free" ? (
@@ -255,6 +255,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </>
           )}
         </section>
+        )}
 
         {/* Browser notifications: a dismissible pop-up, not a large panel. The permission request only follows "Turn on". */}
         <NotifyPopup vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />

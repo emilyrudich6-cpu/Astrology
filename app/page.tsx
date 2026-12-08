@@ -41,9 +41,6 @@ export default async function Home() {
             <p className="vp-eligibility">One full natal chart free per account. Chart comparisons are free, as many as you like.</p>
             <div className="hero-cta">
               <p className="vp-membership-headline">Add your friends. Check your chemistry.</p>
-              <Link className="link-arrow vp-button-label" href="/plans">Vertex Point Monthly →</Link>
-              <p className="vp-action-detail">Discover the Fate Markers you share. Choose what to pin.</p>
-              <p className="hero-cta-description">Compare charts with friends who share theirs, without entering their birth details again.</p>
             </div>
           </div>
         </div>

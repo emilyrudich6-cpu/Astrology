@@ -27,7 +27,7 @@ export default async function Plans() {
                   <p className="plan-name">{o.label}</p>
                   <p className="plan-blurb">{o.blurb}{o.key === "synastry" && <> <Link href="/synastry?example=1#example">See an example</Link></>}{o.key === "deepdive" && <> <Link href="/deep-dive">See an example</Link></>}</p>
                 </div>
-                <p className="plan-price">{v.free ? <>Free</> : v.used ? <>Used</> : <>Free</>}{v.note && <> <mark className="marker plan-promo">{v.note}</mark></>}</p>
+                <p className="plan-price">{v.free ? <>Free</> : v.used ? <>Used</> : <>Free</>}{v.note && o.key !== "synastry" && <> <mark className="marker plan-promo">{v.note}</mark></>}</p>
                 {v.used
                   ? <Link className="btn small" href={href}>{o.key === "deepdive" ? "Open my full natal chart" : "Open my chart comparison"}</Link>
                   : <Link className="btn small hot-pink" href={href}>{v.cta}</Link>}
@@ -36,14 +36,14 @@ export default async function Plans() {
           })}
         </ul>
       </div>
-      <div className="plan-card plan-monthly">
+      <details className="plan-card plan-monthly plan-monthly-row">
+        <summary>{MONTHLY.label}</summary>
         <div className="plan-main">
-          <h2>{MONTHLY.label}</h2>
           <ul className="doc-list plan-perks">{TIERS.deep.perks.map(x => <li key={x}>{x}</li>)}</ul>
           <p className="hint">{MONTHLY_TERMS}</p>
         </div>
         <Link className="btn small hot-pink monthly-cta" href={`/login?next=${encodeURIComponent(MONTHLY.path)}`}>Join Vertex Point Monthly · {MONTHLY.priceLine}</Link>
-      </div>
+      </details>
       <p className="hint" style={{ marginTop: 18 }}>Your birth chart is always free, no account needed: <Link href="/chart">get my free chart</Link>. {BRAND.name} is for entertainment and self-reflection.</p>
     </section>
   );
