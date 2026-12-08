@@ -90,7 +90,7 @@ export default function SavedFriends({ friends, me, myName, max, plan, price }: 
           {plan && (
             <RelationshipSheet open={asking === f.id} onPick={rel => { setAsking(null); compareIncluded(f, rel); }} onClose={() => setAsking(null)} />
           )}
-          {!plan && <p className="hint">Compare charts opens your chart comparison for you two: {price === "Free" ? "free, one per account, no card needed" : ``}.</p>}
+          {!plan && <p className="hint">Compare charts opens your chart comparison for you two: {price === "Free" ? "free, as many as you like, no card needed" : ``}.</p>}
         </div>
       ))}
       {msg && <p className="notice" role="status">{msg}</p>}

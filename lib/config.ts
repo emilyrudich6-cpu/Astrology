@@ -74,7 +74,7 @@ export const ONE_TIME: Record<OneTimeKey, {
 }> = {
   synastry: {
     enabled: false, label: "Full Synastry", price: "$8.99", cta: "Get the Full Tea", // retired: the Free Chart Comparison replaces it
-    blurb: "One time per pair, saved for good. Both chart perspectives, the easy dynamics, the friction points, your strongest contacts and, when both birth times are known, the house overlays.",
+    blurb: "Free every time, with anyone, as many comparisons as you like. Both chart perspectives, the easy dynamics, the friction points, your strongest contacts and, when both birth times are known, the house overlays.",
     stripeLookupKey: "synastry_full_899", // $8.99 for everyone (earlier prices: "compat_v2" $19, "compat_regular" $11.11)
   },
   question: { enabled: false, label: "Single question", price: "$9", blurb: "Pick one question from the menu and get your answer in minutes.", stripeLookupKey: "one_question" },
