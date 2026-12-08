@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import WhoIsThis from "./WhoIsThis";
+import RelationshipSheet from "./RelationshipSheet";
+import type { Connection } from "@/lib/relationship";
 
 /** Returns true when the browser is on its way to Stripe (keep the button in its "opening" state) */
 async function go(url: string, body?: object): Promise<boolean> {
@@ -20,22 +21,19 @@ export function BuyButton({ product, label, friendId, preset, className }: { pro
   const body = friendId ? { product, friend_id: friendId } : preset ? { product, preset } : { product };
   return <button className={className ?? (friendId || preset ? "btn primary hot-pink" : "btn hot-pink")} disabled={busy} onClick={async () => { setBusy(true); if (!(await go("/api/buy", body))) setBusy(false); }}>{busy ? (label.endsWith("Free") ? "Starting your chart…" : OPENING) : label}</button>;
 }
-/** Synastry with someone whose details are already known (a saved friend, or the founder preset):
- *  asks "Who is this to you?" first, then starts the reading or checkout. */
-export function CompareStart({ label, friendId, preset, initialWho }: { label: string; friendId?: string; preset?: string; initialWho?: string | null }) {
-  const [who, setWho] = useState<string | null>(initialWho ?? null);
+/** Synastry with someone whose details are already known (a saved friend, or the founder preset): one tap opens
+ *  "What's the connection?", and the pick starts the reading or checkout. Nothing is preselected. */
+export function CompareStart({ label, friendId, preset }: { label: string; friendId?: string; preset?: string }) {
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  async function start() {
-    if (!who) { setErr("Choose Platonic or Romantic first."); return; }
-    setBusy(true); setErr("");
-    if (!(await go("/api/buy", { product: "synastry", relationship: who, ...(friendId ? { friend_id: friendId } : { preset }) }))) setBusy(false);
+  const [sheet, setSheet] = useState(false);
+  async function start(relationship: Connection) {
+    setSheet(false); setBusy(true);
+    if (!(await go("/api/buy", { product: "synastry", relationship, ...(friendId ? { friend_id: friendId } : { preset }) }))) setBusy(false);
   }
   return (
     <div className="who-wrap">
-      <WhoIsThis value={who} onChange={v => { setWho(v); setErr(""); }} disabled={busy} />
-      {err && <p className="error" role="alert">{err}</p>}
-      <button type="button" className="btn primary hot-pink" disabled={busy} onClick={start}>{busy ? (label.endsWith("Free") ? "Starting your chart…" : OPENING) : label}</button>
+      <button type="button" className="btn primary hot-pink" disabled={busy} onClick={() => setSheet(true)}>{busy ? (label.endsWith("Free") ? "Starting your chart…" : OPENING) : label}</button>
+      <RelationshipSheet open={sheet} onPick={start} onClose={() => setSheet(false)} />
     </div>
   );
 }

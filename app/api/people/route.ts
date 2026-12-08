@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { normalizeWho } from "@/lib/relationship";
+import { connectionOf } from "@/lib/relationship";
 import { currentUser, supabaseAdmin } from "@/lib/supabase";
 import { parseBirth } from "@/lib/validate";
 import { TIERS, Tier } from "@/lib/config";
@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const parsed = parseBirth(body);
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
-  const relationship = normalizeWho(body.relationship) ?? "platonic";
+  const relationship = connectionOf(body.relationship) ?? "friends"; // saving a person is not a run: the stored label only
   const db = supabaseAdmin();
   const { data: p } = await db.from("profiles").select("tier").eq("id", user.id).single();
   const max = p ? TIERS[p.tier as Tier].savedPeople : 0;

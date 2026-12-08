@@ -117,6 +117,21 @@ DATA: ${JSON.stringify(data)}`, 700);
   return { text };
 }
 
+/** The written part of a free chart comparison between any two people entered by the visitor, cached per pair and connection */
+export async function compareText(cacheKey: string, data: unknown, tone: string, ip: string): Promise<FreeResult> {
+  const key = "compare1:" + sha(cacheKey);
+  const hit = await cached(key);
+  if (hit && hit.trim()) return { text: hit };
+  if (!process.env.ANTHROPIC_API_KEY) return { error: "unavailable" };
+  if (!(await allow(ip))) return { error: "limit" };
+  const text = await write(
+    `Write a short synastry preview between two people, the visitor ("you") and the other person ("them"): two or three personalized insights, each one or two sentences, separated by a blank line (90 to 150 words in all). Address the visitor as "you" and call the other person by the name in the data (if a pronoun is needed, use "they"). ${tone}
+Each insight names one real connection from the data and what it might feel like. Use only the placements and connections given; if a placement says it isn't shown without a birth time, don't interpret it.
+DATA: ${JSON.stringify(data)}`, 700);
+  await store(key, text);
+  return { text };
+}
+
 export function clientIp(req: Request) {
   return (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
 }

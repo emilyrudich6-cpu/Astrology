@@ -26,10 +26,17 @@ export async function freeSynastryAvailable(userId: string | null | undefined): 
   return !data;
 }
 
+/** The saved reading of this account's free comparison, once it has been used (null if it never was) */
+export async function freeSynastryReadingId(userId: string | null | undefined): Promise<string | null> {
+  if (!userId) return null;
+  const { data } = await supabaseAdmin().from("purchases").select("reading_id").eq("stripe_session_id", claimKey(userId)).maybeSingle();
+  return data?.reading_id ?? null;
+}
+
 /** Claims the free reading and creates it for this person. Returns the reading id, or null if the account
  *  has already used it (or the offer is over), so the caller can carry on to normal checkout. */
 export type SynastryTarget = string | { friendId: string; relationship: string; title: string };
-export async function claimFreeSynastry(userId: string, target: SynastryTarget, chartKey?: string): Promise<string | null> {
+export async function claimFreeSynastry(userId: string, target: SynastryTarget, chartKey?: string, relationship?: string): Promise<string | null> {
   if (!freeSynastryLive()) return null;
   const db = supabaseAdmin();
   const key = claimKey(userId);
@@ -37,7 +44,7 @@ export async function claimFreeSynastry(userId: string, target: SynastryTarget, 
   const { error: taken } = await db.from("purchases").insert({ user_id: userId, product: BLACK_FRIDAY.product, stripe_session_id: key, amount_cents: 0 });
   if (taken) return null;
   // A saved chart (person) or a friend's own account (their chart stays on their account), same as a paid purchase
-  const who = typeof target === "string" ? { person_id: target, title: "Your synastry reading" }
+  const who = typeof target === "string" ? { person_id: target, title: "Your synastry reading", relationship: relationship ?? null }
     : { friend_id: target.friendId, relationship: target.relationship, title: target.title };
   const { data: r } = await db.from("readings").insert({
     user_id: userId, kind: "synastry", ...who, chart_key: chartKey ?? null, deliver_at: new Date().toISOString(), paid: true,

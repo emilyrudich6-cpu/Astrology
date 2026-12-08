@@ -24,7 +24,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   return (
     <section className="narrow" style={{ padding: "48px 24px 96px", maxWidth: 460 }}>
       <h1 style={{ fontSize: "var(--step-3)" }}>{o ? (mode === "signin" || linkState ? "Sign in to continue" : "Create your free account") : "Your Vertex Point account"}</h1>
-      {o ? <OfferSummary offer={o} step={v?.note && !v.free ? "Create your free account to claim it. Next: your birth details." : o.priceLine === "Free" ? (o.key === "synastry" ? `Next: your birth details, then theirs. Your chart comparison is free, one per account, no card needed.` : "Next: your birth details, then claim it. No card needed.") : "Next: your birth details, then checkout."} /> : <p className="hint">Free to join. Your charts are saved here.</p>}
+      {o ? <OfferSummary offer={o} step={v?.note && !v.free ? "Create your free account to claim it. Next: your birth details." : o.priceLine === "Free" ? (o.key === "synastry" ? `Next: your birth details, then theirs. Your chart comparison is free, as many as you like, no card needed.` : "Next: your birth details, then claim it. No card needed.") : "Next: your birth details, then checkout."} /> : <p className="hint">Free to join. Your charts are saved here.</p>}
       <LoginForm next={safeNext} initial={mode === "forgot" ? "forgot" : mode === "signin" || linkState ? "signin" : "signup"} link={linkState} signedInAs={user?.email ?? null} />
     </section>
   );

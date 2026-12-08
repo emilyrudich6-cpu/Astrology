@@ -11,7 +11,7 @@ export interface Offer { key: OfferKey; label: string; price: string; priceLine:
 
 const FREE_SYNASTRY = {
   label: "Free Chart Comparison", cta: "Compare two charts", price: "Free",
-  blurb: "Enter two sets of birth details, choose Platonic or Romantic, and get the full chart comparison: both perspectives, easy dynamics, friction points, your strongest contacts and house overlays. One per account, saved for good.",
+  blurb: "Enter two sets of birth details, choose the kind of connection (romantic, crush, friends, business or family), and get the full chart comparison: both perspectives, easy dynamics, friction points, your strongest contacts and house overlays. One per account, saved for good.",
 };
 
 /** The offers in the order they're shown: the two free charts, then the membership */
@@ -32,7 +32,7 @@ export const offer = (k: OfferKey) => OFFERS.find(o => o.key === k)!;
 /** The small line beside a free offer's name: who it's for and that it's one per account (null when not offered) */
 export function promoNote(k: OfferKey, now = new Date()): string | null {
   if (k === "deepdive" && freeDeepDiveLive(now)) return "Free · one per account";
-  if (k === "synastry" && freeSynastryLive()) return "Free · one per account";
+  if (k === "synastry" && freeSynastryLive()) return "Free · as many as you like";
   return null;
 }
 /** The offer as it stands right now: the Free Deep Dive shows its claim button while it's on */
@@ -51,8 +51,8 @@ export async function viewerPrice(k: "synastry" | "deepdive", userId: string | n
   const used = !!userId && live && !available;
   const cta = k === "deepdive" && (available || (!userId && live)) ? LAUNCH_DEEPDIVE.cta : o.cta;
   const note = !live ? null
-    : !userId ? "Free · account required"
-    : available ? "Free · one per account"
+    : !userId ? (k === "synastry" ? "Free · sign in to get the full comparison" : "Free · account required")
+    : available ? (k === "synastry" ? "Free · as many as you like" : "Free · one per account")
     : null;
   const priceLine = used ? "Used" : o.price;
   return { free: available, used, priceLine, note, cta, label: `${cta} · ${priceLine}` };

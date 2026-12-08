@@ -82,7 +82,7 @@ export default async function Friends() {
           <div className="fc-peek">
             <p className="friends-kicker">✦ First Connection · Free</p>
             <h2 id="fc-h" className="sub-h" style={{ marginTop: 4 }}>One real connection with a friend</h2>
-            <p className="hint">When a friend lets you compare charts, see one real connection between you: the aspect, its exact orb and what it means. Free, no membership needed. Their birth details stay private.</p>
+            <p className="hint"><strong>Where do you two click?</strong> When a friend lets you compare charts, see one real connection between you and what it means. Free, no membership needed. Their birth details stay private.</p>
           </div>
         </section>
       )}

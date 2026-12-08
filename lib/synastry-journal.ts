@@ -6,6 +6,7 @@ import { supabaseAdmin } from "./supabase";
 import { compareAccess } from "./friendships";
 import { writeJSON, str, obj } from "./ai-json";
 import { BRAND } from "./config";
+import { connectionOf, isRomanticLens } from "./relationship";
 
 export const MAX_NOTE = 2000;
 export const NOTES_FOR_REFLECTION = 5;   // a small, recent selection goes to the generator
@@ -161,11 +162,15 @@ export async function requestReflection(userId: string, readingId: string, later
     try {
       const doc = acc.doc;
       const contacts = reportContacts(doc);
-      const romantic = /romantic|partner|crush|ex/.test(doc?.calc?.header?.relationship ?? "");
+      const rel = doc?.calc?.header?.relationship;
+      const romantic = isRomanticLens(rel);
+      // Business and family keep their own lens (no romance framing); friends and old values stay "platonic"
+      const c = connectionOf(rel);
+      const lens = romantic ? "romantic" : c === "business" || c === "family" ? c : "platonic";
       const other: string = doc?.calc?.header?.b?.name ?? "them";
       const raw = await generate(
-        `Write the private reflection "What your notes bring into focus" for ${doc?.calc?.header?.a?.name ?? "the author"} about their ${romantic ? "romantic" : "platonic"} Synastry with ${other}. Use the ${romantic ? "romantic" : "platonic"} lens.`,
-        { lens: romantic ? "romantic" : "platonic", otherPerson: other, contacts, journal_untrusted: notes.map(n => ({ date: n.happened_on, text: n.body.slice(0, NOTE_CHARS_SENT) })) });
+        `Write the private reflection "What your notes bring into focus" for ${doc?.calc?.header?.a?.name ?? "the author"} about their ${lens} Synastry with ${other}. Use the ${lens} lens.`,
+        { lens, otherPerson: other, contacts, journal_untrusted: notes.map(n => ({ date: n.happened_on, text: n.body.slice(0, NOTE_CHARS_SENT) })) });
       const result = verifyReflection(raw, contacts, other, notes.length, romantic);
       // Before saving: still the author with access, and the notes still exactly the ones this was written from
       const again = await journalAccess(userId, readingId);

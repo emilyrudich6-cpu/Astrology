@@ -3,7 +3,7 @@ import Link from "next/link";
 import ChartWheel from "@/components/ChartWheel";
 import AskQuestion from "@/components/AskQuestion";
 import { bigThree } from "@/lib/friends";
-import PushButton from "@/components/PushButton";
+import NotifyPopup from "@/components/NotifyPopup";
 import { CheckoutButton, ManageBillingButton, BuyButton } from "@/components/BillingButtons";
 import { planUsedThisMonth, allowanceStart } from "@/lib/quota";
 import { monthThemes } from "@/lib/month-ahead";
@@ -256,11 +256,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           )}
         </section>
 
-        <section className="panel alerts-panel">
-          <h3>Turn on browser notifications</h3>
-          <p>Get a notification on this device when a chart or your Month Ahead is ready. These come from your browser, not by text, and you can turn them off in your browser settings.</p>
-          <PushButton vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} label="Turn on browser notifications" />
-        </section>
+        {/* Browser notifications: a dismissible pop-up, not a large panel. The permission request only follows "Turn on". */}
+        <NotifyPopup vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
 
         <details className="full dash-fold" id="numerology">
           <summary>Numerology &amp; number journal</summary>

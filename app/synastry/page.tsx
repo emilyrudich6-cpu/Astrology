@@ -1,14 +1,11 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import ChartWheel from "@/components/ChartWheel";
 import { natalChart } from "@/lib/engine/natal";
 import { synastry } from "@/lib/engine/transits";
-import { ONE_TIME, TIERS } from "@/lib/config";
 import InviteCard from "@/components/InviteCard";
 import { FEATURES } from "@/lib/features";
 import { currentUser } from "@/lib/supabase";
 import { getInviteCode, inviteLink, inviteStatus } from "@/lib/referrals";
-import { viewerPrice } from "@/lib/offers";
 import { emilyReady } from "@/lib/emily";
 import FounderCompare from "@/components/FounderCompare";
 import FirstConnection from "@/components/FirstConnection";
@@ -61,16 +58,8 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
     <ChartWheel label={label} asc={c.angles?.[0].lon ?? null} cusps={c.houseCusps?.map(h => h.lon) ?? null}
       planets={c.planets.map(p => ({ name: p.name, lon: p.lon, retrograde: p.retrograde }))} aspects={[]} />
   );
-  const offer = ONE_TIME.synastry;
   const user = await currentUser();
   const signedIn = !!user;
-  // The same rule checkout uses: Free only for a signed-in account that can still claim it; signed out, an account-required note
-  const v = await viewerPrice("synastry", user?.id);
-  const free = v.free;
-  const ctaLabel = `GET THE FULL TEA · ${v.priceLine}`;
-  const offerNote = v.free ? `${v.note}. No card needed. Regular price ${offer.price} per pair, paid once, saved for good.`
-    : v.note ? `${v.note}. Regular price ${offer.price} per pair, paid once, saved for good.`
-    : `${offer.price} per pair, paid once, and your chart stays saved so you can revisit it anytime.`;
   // The full example is the real report, written once and saved; until then the short example shows
   const doc = await exampleDoc();
   // Quote and teaser come from the saved report itself, so they always match it
@@ -90,17 +79,13 @@ export default async function TwoOfYou({ searchParams }: { searchParams: Promise
         <h1>Synastry</h1>
         <p className="support">Overlay your birth chart with someone else&apos;s to see how your astrological placements interact. Try it with a friend, a crush, or a partner.</p>
         <div className="duo-cta bubble" id="first">
-          {/* The real picker comes first: Platonic or Romantic, then birth details */}
-          <p className="hint">Free: one real connection between two charts, with the aspect and exact orb. No account needed to see it.</p>
-          {/* One upgrade button and one offer line, drawn by the form itself so it never repeats under a result */}
-          <FirstConnection signedIn={signedIn} fullCta={ctaLabel} fullHref={`/login?next=${encodeURIComponent("/buy/synastry")}`} offerNote={offerNote} />
-          <p className="member-link"><Link href="/plans">Or join {TIERS.deep.label}: chart comparisons and Fate Markers with every friend who shares theirs.</Link></p>
-          <p className="member-small">{TIERS.deep.price.replace(" / ", "/")} · Short Synastry and Destiny Connections with friends who opt in. Cancel any time.</p>
+          <p className="hint"><strong>Where do you two click?</strong> Choose the relationship, add both birth details, then get the full comparison. Comparisons are free, as many as you like.</p>
+          <FirstConnection signedIn={signedIn} />
         </div>
         {/* Right under the main form: "See an example" → Compare your chart with Emily (always Platonic) */}
         {emilyReady() && (
           <div className="founder-under" id="founder">
-            <FounderCompare fullCta={free ? "Compare with someone in your life · Free" : `Compare with someone in your life · ${offer.price}`} />
+            <FounderCompare fullCta="Compare with someone in your life · Free" fullHref="/synastry#first" />
           </div>
         )}
         <div className="duo-wheels compact" aria-label="Two charts overlapping">

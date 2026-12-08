@@ -2,9 +2,11 @@
 // account), with the viewer's own pin / hide choices. Pure database reads and writes: no AI generation.
 import { supabaseAdmin } from "./supabase";
 import { displayTitle } from "./reading-status";
+import { typeLabel } from "./relationship";
 
 export type PersonKey = `person:${string}` | `friend:${string}`;
-export interface Comparison { id: string; title: string; mode: "Romantic" | "Platonic"; delivered: string; notes: number; href?: string }
+/** mode is the connection's label, e.g. "Friends Synastry" or "Romantic Synastry" (old saves keep their labels) */
+export interface Comparison { id: string; title: string; mode: string; delivered: string; notes: number; href?: string }
 export interface PersonGroup { key: PersonKey; name: string; kind: "saved" | "friend"; pinned: boolean; pinnedAt: string | null; hidden: boolean; comparisons: Comparison[] }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -12,7 +14,7 @@ export const parseKey = (k: unknown): { kind: "person" | "friend"; id: string } 
   const m = typeof k === "string" ? k.match(/^(person|friend):(.+)$/) : null;
   return m && UUID.test(m[2]) ? { kind: m[1] as "person" | "friend", id: m[2].toLowerCase() } : null;
 };
-const modeOf = (rel: string | null | undefined): "Romantic" | "Platonic" => (/romantic|partner|crush|ex/.test(rel ?? "") ? "Romantic" : "Platonic");
+const modeOf = (rel: string | null | undefined): string => typeLabel(rel ?? undefined);
 
 /** Order: pinned first (most recently pinned on top), then everyone else by their latest comparison. Hidden people go
  *  to their own list. Two people with the same name are separate because the key is their id. */
@@ -52,7 +54,7 @@ export async function peopleFor(userId: string, readings: { id: string; kind: st
     const person = r.person_id ? [...(people ?? []), ...(saved ?? [])].find(p => p.id === r.person_id) : null;
     const g = r.friend_id ? ensure(`friend:${r.friend_id}`, friends?.find(f => f.id === r.friend_id)?.name ?? "Your friend", "friend")
       : ensure(`person:${r.person_id}`, person?.name ?? "Someone", "saved");
-    g.comparisons.push({ id: r.id, title: displayTitle(r as any), mode: modeOf(r.friend_id ? r.relationship : person?.relationship ?? r.relationship), delivered: r.delivered_at!, notes: noteCount.get(r.id) ?? 0 });
+    g.comparisons.push({ id: r.id, title: displayTitle(r as any), mode: modeOf(r.relationship ?? person?.relationship), delivered: r.delivered_at!, notes: noteCount.get(r.id) ?? 0 });
   }
   // A saved free First Connection is a comparison under the person it was with; it reopens on its own page
   const { data: reveals } = await db.from("first_reveals").select("result,person_id,created_at").eq("user_id", userId);
