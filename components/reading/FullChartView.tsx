@@ -3,7 +3,6 @@ import ChartWheel from "@/components/ChartWheel";
 import { Rich, Inline, byId } from "./Rich";
 import type { FullChartDoc } from "@/lib/fullchart";
 import { SIGN_ART } from "@/lib/sign-art";
-import { birthMoonArt } from "@/lib/moon-phase-art";
 
 /** A part of the report. Everything except the summary at the top starts collapsed; the whole heading opens it. */
 function Section({ title, intro, children, id, open }: { title: string; intro?: string; children: React.ReactNode; id?: string; open?: boolean }) {
@@ -43,7 +42,6 @@ export default function FullChartView({ doc, children }: { doc: FullChartDoc; ch
   // Deep Dives written since this layout carry "how it feels" and "how it shows up"; earlier ones have the one-liner
   const hasFeel = t.glanceLines?.some(g => g.feels && g.showsUp);
   const footer = `${h.name} · Natal Chart Deep Dive · ${h.born}`;
-  const moonArt = birthMoonArt(c.wheel.planets.find(p => p.name === "Sun")?.lon, c.wheel.planets.find(p => p.name === "Moon")?.lon);
 
   return (
     <div className="doc" data-footer={footer}>
@@ -54,14 +52,6 @@ export default function FullChartView({ doc, children }: { doc: FullChartDoc; ch
           <p className="doc-cover-sub">Natal Chart Deep Dive</p>
           <p>{h.born}</p>
           <p className="doc-cover-three">{h.bigThree}</p>
-          {moonArt && (
-            <figure className="doc-birth-phase">
-              <p className="doc-birth-phase-label">Your birth phase</p>
-              <img src={moonArt.src} alt={`${moonArt.name} illustration`} width={646} height={645} />
-              <p className="doc-birth-phase-name">{moonArt.name}</p>
-              <p className="doc-birth-phase-question">{moonArt.question}</p>
-            </figure>
-          )}
           <div className="doc-cover-wheel">
             <ChartWheel planets={c.wheel.planets} cusps={c.wheel.cusps} asc={c.wheel.asc} aspects={c.wheel.aspects} label={`${h.name}'s birth chart`} />
           </div>
